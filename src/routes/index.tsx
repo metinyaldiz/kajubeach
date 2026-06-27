@@ -129,6 +129,7 @@ function MoonsbeachPage() {
       <Hero />
       <Menu />
       <About />
+      <Gallery />
       <Features />
       <Reservations />
       <Footer />
