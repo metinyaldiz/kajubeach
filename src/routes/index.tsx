@@ -85,7 +85,7 @@ const FEATURES = [
 
 /* ----------------------------- helpers ---------------------------- */
 
-const fadeUp = {
+const fadeUp: any = {
   hidden: { opacity: 0, y: 24 },
   show: (i = 0) => ({
     opacity: 1,
