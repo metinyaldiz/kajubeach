@@ -7,16 +7,16 @@ import ambianceImg from "@/assets/ambiance.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Moonsbeach — Where the Tide Meets the Table" },
+      { title: "Moonsbeach — Dalgaların Sofrayla Buluştuğu Yer" },
       {
         name: "description",
         content:
-          "Beachside Italian restaurant in the open air. Fresh pasta, catch-of-the-day fish, stone-baked pizza and craft beer platters served where the waves almost reach your feet.",
+          "Sahil kenarında açık hava restoranı. Taze makarnalar, günlük balık, taş fırın pizza ve bira tabakları; dalgaların ayağınıza kadar geldiği bir sofrada.",
       },
-      { property: "og:title", content: "Moonsbeach — Where the Tide Meets the Table" },
+      { property: "og:title", content: "Moonsbeach — Dalgaların Sofrayla Buluştuğu Yer" },
       {
         property: "og:description",
-        content: "Fresh pasta, fish, pizza and craft beer by the shore.",
+        content: "Taze makarnalar, balık, pizza ve bira tabakları sahilin tam kenarında.",
       },
     ],
   }),
@@ -30,37 +30,38 @@ type Category = { id: string; label: string; emoji: string; items: Dish[] };
 
 const MENU: Category[] = [
   {
-    id: "pasta",
-    label: "Pasta",
+    id: "makarna",
+    label: "Makarna",
     emoji: "🍝",
     items: [
-      { name: "Linguine al Frutti di Mare", desc: "Seafood linguine, white wine, parsley.", price: "€22", emoji: "🦐" },
-      { name: "Tagliatelle al Granchio", desc: "Crab, lemon butter, chili crumbs.", price: "€24", emoji: "🦀" },
-      { name: "Penne all'Arrabbiata", desc: "Slow tomato, garlic, fresh chili.", price: "€16", emoji: "🌶️" },
-      { name: "Spaghetti Vongole", desc: "Clams, white wine, golden breadcrumb.", price: "€21", emoji: "🐚" },
-      { name: "Trofie al Pesto", desc: "Basil, pine nut, Ligurian olive oil.", price: "€18", emoji: "🌿" },
+      { name: "Deniz Mahsullü Linguine", desc: "Karides, midye, beyaz şarap, maydanoz.", price: "₺420", emoji: "🦐" },
+      { name: "Mantı", desc: "El açması hamur, yoğurt, tereyağında sumak.", price: "₺320", emoji: "🥟" },
+      { name: "Erişte Tavuklu", desc: "Ev yapımı erişte, közlenmiş tavuk, tereyağı.", price: "₺280", emoji: "🍗" },
+      { name: "Tarhanalı Spagetti", desc: "Tarhana sosu, kuru domates, kekik.", price: "₺240", emoji: "🌿" },
+      { name: "Acılı Penne Arrabiata", desc: "Domates, sarımsak, taze kırmızı biber.", price: "₺260", emoji: "🌶️" },
     ],
   },
   {
-    id: "fish",
-    label: "Fish & Seafood",
+    id: "balik",
+    label: "Balık & Deniz",
     emoji: "🐟",
     items: [
-      { name: "Grilled Sea Bass", desc: "Whole fish, herb oil, charred lemon.", price: "€28", emoji: "🐟" },
-      { name: "Calamari Fritti", desc: "Crisp squid rings, aïoli, sea salt.", price: "€15", emoji: "🦑" },
-      { name: "Octopus & Potatoes", desc: "Slow-cooked, roasted, smoked paprika.", price: "€26", emoji: "🐙" },
-      { name: "Prawn Skewers", desc: "Lemon, chili, charcoal-grilled.", price: "€23", emoji: "🍤" },
-      { name: "Catch of the Day", desc: "Whatever the morning boats bring in.", price: "MP", emoji: "🎣" },
+      { name: "Izgara Levrek", desc: "Bütün balık, zeytinyağı, közlenmiş limon.", price: "₺580", emoji: "🐟" },
+      { name: "Çupra Buğulama", desc: "Domates, soğan, defne yaprağı.", price: "₺540", emoji: "🍋" },
+      { name: "Kalamar Tava", desc: "Çıtır kalamar, tarator sosu, deniz tuzu.", price: "₺360", emoji: "🦑" },
+      { name: "Ahtapot Izgara", desc: "Yavaş pişmiş, zeytinyağı, kekik.", price: "₺620", emoji: "🐙" },
+      { name: "Karides Güveç", desc: "Tereyağı, sarımsak, kaşar, sıcak ekmekle.", price: "₺480", emoji: "🍤" },
+      { name: "Günün Balığı", desc: "Sabah teknelerinden geleni.", price: "GF", emoji: "🎣" },
     ],
   },
   {
-    id: "beer",
-    label: "Beer Platters",
+    id: "bira",
+    label: "Bira Tabakları",
     emoji: "🍺",
     items: [
-      { name: "Classic Platter", desc: "Four craft beers, olives, almonds, focaccia.", price: "€28", emoji: "🍺" },
-      { name: "Seaside Platter", desc: "Six craft beers, fish bites, fries, dips.", price: "€42", emoji: "🍻" },
-      { name: "Sunset Flight", desc: "Three coastal lagers paired with bruschette.", price: "€18", emoji: "🌅" },
+      { name: "Klasik Tabak", desc: "Dört bira, zeytin, badem, beyaz peynir.", price: "₺650", emoji: "🍺" },
+      { name: "Sahil Tabağı", desc: "Altı bira, balık kroket, patates, soslar.", price: "₺980", emoji: "🍻" },
+      { name: "Gün Batımı Üçlüsü", desc: "Üç sahil birası, közde sucuk, ezme.", price: "₺520", emoji: "🌅" },
     ],
   },
   {
@@ -68,19 +69,20 @@ const MENU: Category[] = [
     label: "Pizza",
     emoji: "🍕",
     items: [
-      { name: "Margherita", desc: "San Marzano, fior di latte, basil.", price: "€13", emoji: "🍅" },
-      { name: "Pizza ai Frutti di Mare", desc: "Squid, prawns, mussels, garlic.", price: "€19", emoji: "🦞" },
-      { name: "Diavola", desc: "Spicy salami, smoked mozzarella.", price: "€16", emoji: "🌶️" },
-      { name: "Pizza Bianca con Rucola", desc: "White base, parmigiano, rocket.", price: "€15", emoji: "🌱" },
+      { name: "Margherita", desc: "San Marzano domates, mozzarella, fesleğen.", price: "₺280", emoji: "🍅" },
+      { name: "Sucuklu Pizza", desc: "Acılı Türk sucuğu, mozzarella, kekik.", price: "₺340", emoji: "🌶️" },
+      { name: "Deniz Mahsullü Pizza", desc: "Kalamar, karides, midye, sarımsak.", price: "₺420", emoji: "🦞" },
+      { name: "Pastırmalı Pide-Pizza", desc: "Kayseri pastırması, kaşar, yumurta.", price: "₺360", emoji: "🥚" },
+      { name: "Roka & Parmesan", desc: "Beyaz sos, parmesan, taze roka.", price: "₺320", emoji: "🌱" },
     ],
   },
 ];
 
 const FEATURES = [
-  { icon: "🌊", label: "Beachfront Seating" },
-  { icon: "🐟", label: "Daily Fresh Catch" },
-  { icon: "🍋", label: "Homemade Pasta" },
-  { icon: "🍺", label: "Craft Beer Selection" },
+  { icon: "🌊", label: "Sahil Manzaralı Oturma" },
+  { icon: "🐟", label: "Günlük Taze Balık" },
+  { icon: "🍋", label: "Ev Yapımı Makarna" },
+  { icon: "🍺", label: "Özel Bira Seçkisi" },
 ];
 
 /* ----------------------------- helpers ---------------------------- */
@@ -124,10 +126,10 @@ function Navbar() {
   }, []);
 
   const links = [
-    { href: "#menu", label: "Menu" },
-    { href: "#about", label: "About" },
-    { href: "#reservations", label: "Reservations" },
-    { href: "#contact", label: "Contact" },
+    { href: "#menu", label: "Menü" },
+    { href: "#about", label: "Hakkımızda" },
+    { href: "#reservations", label: "Rezervasyon" },
+    { href: "#contact", label: "İletişim" },
   ];
 
   return (
@@ -173,11 +175,11 @@ function Navbar() {
             href="#reservations"
             className="hidden rounded-full bg-coral px-5 py-2.5 text-sm font-medium text-coral-foreground shadow-card transition-all hover:bg-coral/90 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:inline-flex"
           >
-            Reserve a Table
+            Masa Ayırt
           </a>
           <button
             type="button"
-            aria-label="Toggle menu"
+            aria-label="Menüyü aç/kapat"
             onClick={() => setOpen((o) => !o)}
             className={`grid h-10 w-10 place-items-center rounded-full border md:hidden ${
               scrolled ? "border-foreground/20 text-foreground" : "border-background/40 text-background"
@@ -214,7 +216,7 @@ function Navbar() {
                   href="#reservations"
                   className="mt-1 inline-block rounded-full bg-coral px-5 py-2.5 text-sm font-medium text-coral-foreground"
                 >
-                  Reserve a Table
+                  Masa Ayırt
                 </a>
               </li>
             </ul>
@@ -238,7 +240,6 @@ function WaveGlyph({ className = "" }: { className?: string }) {
 function Hero() {
   return (
     <section id="top" className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-navy text-background">
-      {/* layered ocean background */}
       <div className="absolute inset-0">
         <div
           className="absolute inset-0"
@@ -247,7 +248,6 @@ function Hero() {
               "radial-gradient(120% 80% at 50% 110%, color-mix(in oklab, var(--seaglass) 35%, var(--navy)) 0%, var(--navy) 55%, #0d1a23 100%)",
           }}
         />
-        {/* moon glow */}
         <div
           className="absolute left-1/2 top-[18%] h-[260px] w-[260px] -translate-x-1/2 rounded-full"
           style={{
@@ -256,9 +256,7 @@ function Hero() {
             filter: "blur(8px)",
           }}
         />
-        {/* CSS animated waves */}
         <OceanWaves />
-        {/* dark gradient overlay for legibility */}
         <div className="absolute inset-0 bg-gradient-to-b from-navy/40 via-transparent to-navy/70" />
       </div>
 
@@ -270,7 +268,7 @@ function Hero() {
           className="eyebrow text-sand"
           style={{ color: "var(--sand)" }}
         >
-          Est. on the Shore
+          Sahilin Tam Kenarında
         </motion.span>
         <motion.h1
           initial={{ opacity: 0, y: 30 }}
@@ -278,7 +276,7 @@ function Hero() {
           transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.45 }}
           className="mt-5 font-display italic text-[clamp(2.75rem,7vw,5.5rem)] leading-[1.02] tracking-tight text-background"
         >
-          Where the Tide<br />Meets the Table
+          Dalgaların<br />Sofrayla Buluştuğu Yer
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
@@ -286,8 +284,8 @@ function Hero() {
           transition={{ duration: 1, delay: 0.85 }}
           className="mt-6 max-w-xl text-base sm:text-lg text-background/80 leading-relaxed"
         >
-          Fresh pasta, catch-of-the-day fish, stone-baked pizza, and ice-cold beers —
-          served where the waves almost reach your feet.
+          Taze makarnalar, günün balığı, taş fırın pizza ve buz gibi biralar —
+          dalgaların ayaklarınıza kadar geldiği bir sofrada.
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -299,28 +297,27 @@ function Hero() {
             href="#menu"
             className="inline-flex items-center justify-center rounded-full bg-coral px-7 py-3.5 text-sm font-medium text-coral-foreground shadow-card transition-all hover:bg-coral/90 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
           >
-            Explore Menu
+            Menüyü Keşfet
           </a>
           <a
             href="#reservations"
             className="inline-flex items-center justify-center rounded-full border border-background/60 px-7 py-3.5 text-sm font-medium text-background transition-colors hover:bg-background/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-background"
           >
-            Make a Reservation
+            Rezervasyon Yap
           </a>
         </motion.div>
       </div>
 
-      {/* scroll indicator */}
       <motion.a
         href="#menu"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.6, duration: 1 }}
         className="absolute bottom-24 left-1/2 z-10 -translate-x-1/2 text-background/70 hover:text-background"
-        aria-label="Scroll to explore"
+        aria-label="Aşağı kaydır"
       >
         <div className="flex flex-col items-center gap-2">
-          <span className="eyebrow text-background/70" style={{ color: "inherit" }}>Scroll</span>
+          <span className="eyebrow text-background/70" style={{ color: "inherit" }}>Kaydır</span>
           <svg
             width="18"
             height="22"
@@ -336,7 +333,6 @@ function Hero() {
         </div>
       </motion.a>
 
-      {/* tide line divider */}
       <div className="absolute inset-x-0 bottom-0 z-10">
         <TideWave />
       </div>
@@ -391,16 +387,15 @@ function Menu() {
           viewport={{ once: true, amount: 0.4 }}
           className="mx-auto max-w-2xl text-center"
         >
-          <span className="eyebrow">Our Menu</span>
+          <span className="eyebrow">Menümüz</span>
           <h2 className="mt-4 font-display text-4xl sm:text-5xl tracking-tight text-navy">
-            What We <em className="italic">Serve</em>
+            Sofrada <em className="italic">Ne Var?</em>
           </h2>
           <p className="mt-4 text-foreground/70">
-            Mediterranean cooking, simply done. Built around what comes off the boats and out of the wood-fired oven.
+            Akdeniz ve Türk mutfağı; sade, sabırlı, el emeği. Sabah teknelerinden gelenle ve odun fırınından çıkanla kurulan bir sofra.
           </p>
         </motion.div>
 
-        {/* tabs */}
         <div className="mt-12 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           {MENU.map((c) => {
             const isActive = c.id === active;
@@ -421,7 +416,6 @@ function Menu() {
           })}
         </div>
 
-        {/* grid */}
         <motion.div
           key={active}
           initial="hidden"
@@ -475,7 +469,7 @@ function About() {
           <div className="overflow-hidden rounded-3xl shadow-card">
             <img
               src={ambianceImg}
-              alt="Wooden tables on sand at golden hour with lantern light reflecting on the sea"
+              alt="Gün batımında kumsalda ahşap masalar, denize vuran fener ışığı"
               width={1280}
               height={1600}
               loading="lazy"
@@ -491,18 +485,18 @@ function About() {
           viewport={{ once: true, amount: 0.3 }}
           className="lg:col-span-6"
         >
-          <span className="eyebrow">Our Story</span>
+          <span className="eyebrow">Hikâyemiz</span>
           <h2 className="mt-4 font-display italic text-4xl sm:text-5xl tracking-tight text-navy">
-            A table by the sea
+            Denizin kıyısında bir sofra
           </h2>
           <p className="mt-6 text-foreground/75 leading-relaxed">
-            Moonsbeach was born from long evenings on the Mediterranean coast — bare feet in
-            warm sand, salt on the wind, and a kitchen built around whatever the morning's
-            boats brought in. We cook the way we eat at home: simply, slowly, with our
-            hands, and with the sea always in sight.
+            Moonsbeach, Akdeniz kıyılarında geçirilen uzun akşamlardan doğdu — sıcak kumda
+            çıplak ayak, rüzgârda tuz tadı ve sabah teknelerinin getirdiğiyle kurulan
+            bir mutfak. Evde nasıl yiyorsak öyle pişiriyoruz: sade, sabırlı, ellerimizle
+            ve gözümüz hep denizde.
           </p>
           <blockquote className="mt-10 border-l-2 border-coral pl-6 font-display italic text-2xl sm:text-3xl leading-snug text-navy">
-            "The ocean is our pantry.<br />The shore is our dining room."
+            "Deniz bizim kilerimiz.<br />Sahil ise yemek odamız."
           </blockquote>
         </motion.div>
       </div>
@@ -577,12 +571,12 @@ function Reservations() {
           viewport={{ once: true, amount: 0.3 }}
           className="text-center"
         >
-          <span className="eyebrow" style={{ color: "var(--sand)" }}>Reservations</span>
+          <span className="eyebrow" style={{ color: "var(--sand)" }}>Rezervasyon</span>
           <h2 className="mt-4 font-display text-4xl sm:text-5xl text-background">
-            Join Us for an <em className="italic">Evening</em>
+            Bir <em className="italic">Akşam</em> Bize Katılın
           </h2>
           <p className="mt-4 text-background/70">
-            Reserve your table and let the evening take care of itself.
+            Masanızı ayırtın, gerisini akşama bırakın.
           </p>
         </motion.div>
 
@@ -594,27 +588,27 @@ function Reservations() {
           className="mt-12 grid gap-4 sm:grid-cols-2"
         >
           <label className="sm:col-span-2">
-            <span className="mb-2 block text-sm text-background/70">Name</span>
-            <input className={field} type="text" value={state.name} onChange={update("name")} placeholder="Your name" />
+            <span className="mb-2 block text-sm text-background/70">Ad Soyad</span>
+            <input className={field} type="text" value={state.name} onChange={update("name")} placeholder="Adınız" />
           </label>
           <label className="sm:col-span-2">
-            <span className="mb-2 block text-sm text-background/70">Email</span>
-            <input className={field} type="email" value={state.email} onChange={update("email")} placeholder="you@example.com" />
+            <span className="mb-2 block text-sm text-background/70">E-posta</span>
+            <input className={field} type="email" value={state.email} onChange={update("email")} placeholder="ornek@eposta.com" />
           </label>
           <label>
-            <span className="mb-2 block text-sm text-background/70">Date</span>
+            <span className="mb-2 block text-sm text-background/70">Tarih</span>
             <input className={field} type="date" value={state.date} onChange={update("date")} />
           </label>
           <label>
-            <span className="mb-2 block text-sm text-background/70">Time</span>
+            <span className="mb-2 block text-sm text-background/70">Saat</span>
             <input className={field} type="time" value={state.time} onChange={update("time")} />
           </label>
           <label className="sm:col-span-2">
-            <span className="mb-2 block text-sm text-background/70">Guests</span>
+            <span className="mb-2 block text-sm text-background/70">Kişi Sayısı</span>
             <select className={field} value={state.guests} onChange={update("guests")}>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n} className="text-foreground">
-                  {n} {n === 1 ? "guest" : "guests"}
+                  {n} kişi
                 </option>
               ))}
             </select>
@@ -627,10 +621,10 @@ function Reservations() {
               disabled={!valid || sent}
               className="w-full rounded-full bg-coral px-7 py-4 text-sm font-medium text-coral-foreground shadow-card transition-all hover:bg-coral/90 hover:shadow-card-hover disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
             >
-              {sent ? "Request Sent — see you soon" : "Request Reservation"}
+              {sent ? "Talebiniz Alındı — Görüşmek üzere" : "Rezervasyon Talep Et"}
             </button>
             <p className="mt-3 text-center text-xs text-background/50">
-              We'll confirm by email within a few hours.
+              Birkaç saat içinde e-posta ile onay göndereceğiz.
             </p>
           </div>
         </motion.div>
@@ -661,26 +655,26 @@ function Footer() {
               <span className="font-display italic text-2xl">Moonsbeach</span>
             </div>
             <p className="mt-3 max-w-xs text-sm text-background/70 italic font-display">
-              Where the tide meets the table.
+              Dalgaların sofrayla buluştuğu yer.
             </p>
           </div>
 
           <div>
-            <span className="eyebrow" style={{ color: "var(--sand)" }}>Visit</span>
+            <span className="eyebrow" style={{ color: "var(--sand)" }}>Ziyaret</span>
             <ul className="mt-4 space-y-2 text-sm text-background/80">
-              <li>Open daily 12:00 – 23:00</li>
+              <li>Her gün 12:00 – 23:00</li>
               <li>info@moonsbeach.com</li>
-              <li>+39 333 000 0000</li>
+              <li>+90 555 000 00 00</li>
             </ul>
           </div>
 
           <div>
-            <span className="eyebrow" style={{ color: "var(--sand)" }}>Navigate</span>
+            <span className="eyebrow" style={{ color: "var(--sand)" }}>Sayfalar</span>
             <ul className="mt-4 grid grid-cols-2 gap-2 text-sm text-background/80">
-              <li><a href="#menu" className="hover:text-coral">Menu</a></li>
-              <li><a href="#about" className="hover:text-coral">About</a></li>
-              <li><a href="#reservations" className="hover:text-coral">Reservations</a></li>
-              <li><a href="#contact" className="hover:text-coral">Contact</a></li>
+              <li><a href="#menu" className="hover:text-coral">Menü</a></li>
+              <li><a href="#about" className="hover:text-coral">Hakkımızda</a></li>
+              <li><a href="#reservations" className="hover:text-coral">Rezervasyon</a></li>
+              <li><a href="#contact" className="hover:text-coral">İletişim</a></li>
             </ul>
             <div className="mt-6 flex gap-3">
               <SocialIcon label="Instagram" href="#">
@@ -702,8 +696,8 @@ function Footer() {
         </div>
 
         <div className="mt-14 border-t border-background/10 pt-6 text-xs text-background/50 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>© {new Date().getFullYear()} Moonsbeach. All rights reserved.</span>
-          <span className="font-mono uppercase tracking-widest">By the shore</span>
+          <span>© {new Date().getFullYear()} Moonsbeach. Tüm hakları saklıdır.</span>
+          <span className="font-mono uppercase tracking-widest">Sahilin Kenarında</span>
         </div>
       </div>
     </footer>
