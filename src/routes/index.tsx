@@ -69,11 +69,7 @@ const MENU: Category[] = [
     label: "Pizza",
     emoji: "🍕",
     items: [
-      { name: "Margherita", desc: "San Marzano domates, mozzarella, fesleğen.", price: "₺280", emoji: "🍅" },
-      { name: "Sucuklu Pizza", desc: "Acılı Türk sucuğu, mozzarella, kekik.", price: "₺340", emoji: "🌶️" },
-      { name: "Deniz Mahsullü Pizza", desc: "Kalamar, karides, midye, sarımsak.", price: "₺420", emoji: "🦞" },
-      { name: "Pastırmalı Pide-Pizza", desc: "Kayseri pastırması, kaşar, yumurta.", price: "₺360", emoji: "🥚" },
-      { name: "Roka & Parmesan", desc: "Beyaz sos, parmesan, taze roka.", price: "₺320", emoji: "🌱" },
+      { name: "Karışık Pizza", desc: "Sucuk, pastırma, mantar, zeytin, biber, mozzarella.", price: "₺380", emoji: "🍕" },
     ],
   },
 ];
