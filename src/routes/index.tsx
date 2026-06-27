@@ -72,6 +72,34 @@ const MENU: Category[] = [
       { name: "Karışık Pizza", desc: "Sucuk, pastırma, mantar, zeytin, biber, mozzarella.", price: "₺380", emoji: "🍕" },
     ],
   },
+  {
+    id: "icecek",
+    label: "İçecekler",
+    emoji: "🥤",
+    items: [
+      { name: "Taze Sıkılmış Portakal", desc: "Günün portakallarından, buz gibi.", price: "₺90", emoji: "🍊" },
+      { name: "Limonata", desc: "Ev yapımı, nane ve limon kabuğuyla.", price: "₺85", emoji: "🍋" },
+      { name: "Ayran", desc: "Köpüklü, bakır tasta servis.", price: "₺60", emoji: "🥛" },
+      { name: "Türk Kahvesi", desc: "Köpüklü, lokum eşliğinde.", price: "₺75", emoji: "☕" },
+      { name: "Demlik Çay", desc: "Rize çayı, ince belli bardakta.", price: "₺40", emoji: "🍵" },
+      { name: "Maden Suyu", desc: "Soğuk, limon dilimiyle.", price: "₺45", emoji: "💧" },
+    ],
+  },
+  {
+    id: "raki-sarap",
+    label: "Rakı & Türk Şarapları",
+    emoji: "🥃",
+    items: [
+      { name: "Yeni Rakı (35 cl)", desc: "Klasik, üzüm ve anason; buzla.", price: "₺520", emoji: "🥃" },
+      { name: "Tekirdağ Rakısı (35 cl)", desc: "Yumuşak içim, altın seri.", price: "₺580", emoji: "🥃" },
+      { name: "Efe Rakı (35 cl)", desc: "Ege üzümü, ferah karakter.", price: "₺540", emoji: "🥃" },
+      { name: "Kavaklıdere Yakut", desc: "Öküzgözü & Boğazkere; kırmızı, dolgun.", price: "₺780 / şişe", emoji: "🍷" },
+      { name: "Doluca Karma", desc: "Cabernet & Öküzgözü harmanı, kırmızı.", price: "₺720 / şişe", emoji: "🍷" },
+      { name: "Kayra Narince", desc: "Tokat Narince, beyaz; turunçgil notaları.", price: "₺680 / şişe", emoji: "🥂" },
+      { name: "Suvla Sur Roze", desc: "Çanakkale, roze; çilek ve karpuz.", price: "₺740 / şişe", emoji: "🌹" },
+      { name: "Kavaklıdere Çankaya", desc: "Emir & Sultaniye, beyaz; tazelik.", price: "₺640 / şişe", emoji: "🥂" },
+    ],
+  },
 ];
 
 const FEATURES = [
