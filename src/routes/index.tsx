@@ -72,6 +72,34 @@ const MENU: Category[] = [
       { name: "Karışık Pizza", desc: "Sucuk, pastırma, mantar, zeytin, biber, mozzarella.", price: "₺380", emoji: "🍕" },
     ],
   },
+  {
+    id: "icecek",
+    label: "İçecekler",
+    emoji: "🥤",
+    items: [
+      { name: "Taze Sıkılmış Portakal", desc: "Günün portakallarından, buz gibi.", price: "₺90", emoji: "🍊" },
+      { name: "Limonata", desc: "Ev yapımı, nane ve limon kabuğuyla.", price: "₺85", emoji: "🍋" },
+      { name: "Ayran", desc: "Köpüklü, bakır tasta servis.", price: "₺60", emoji: "🥛" },
+      { name: "Türk Kahvesi", desc: "Köpüklü, lokum eşliğinde.", price: "₺75", emoji: "☕" },
+      { name: "Demlik Çay", desc: "Rize çayı, ince belli bardakta.", price: "₺40", emoji: "🍵" },
+      { name: "Maden Suyu", desc: "Soğuk, limon dilimiyle.", price: "₺45", emoji: "💧" },
+    ],
+  },
+  {
+    id: "raki-sarap",
+    label: "Rakı & Türk Şarapları",
+    emoji: "🥃",
+    items: [
+      { name: "Yeni Rakı (35 cl)", desc: "Klasik, üzüm ve anason; buzla.", price: "₺520", emoji: "🥃" },
+      { name: "Tekirdağ Rakısı (35 cl)", desc: "Yumuşak içim, altın seri.", price: "₺580", emoji: "🥃" },
+      { name: "Efe Rakı (35 cl)", desc: "Ege üzümü, ferah karakter.", price: "₺540", emoji: "🥃" },
+      { name: "Kavaklıdere Yakut", desc: "Öküzgözü & Boğazkere; kırmızı, dolgun.", price: "₺780 / şişe", emoji: "🍷" },
+      { name: "Doluca Karma", desc: "Cabernet & Öküzgözü harmanı, kırmızı.", price: "₺720 / şişe", emoji: "🍷" },
+      { name: "Kayra Narince", desc: "Tokat Narince, beyaz; turunçgil notaları.", price: "₺680 / şişe", emoji: "🥂" },
+      { name: "Suvla Sur Roze", desc: "Çanakkale, roze; çilek ve karpuz.", price: "₺740 / şişe", emoji: "🌹" },
+      { name: "Kavaklıdere Çankaya", desc: "Emir & Sultaniye, beyaz; tazelik.", price: "₺640 / şişe", emoji: "🥂" },
+    ],
+  },
 ];
 
 const FEATURES = [
@@ -101,6 +129,7 @@ function MoonsbeachPage() {
       <Hero />
       <Menu />
       <About />
+      <Gallery />
       <Features />
       <Reservations />
       <Footer />
@@ -123,6 +152,7 @@ function Navbar() {
 
   const links = [
     { href: "#menu", label: "Menü" },
+    { href: "#gallery", label: "Galeri" },
     { href: "#about", label: "Hakkımızda" },
     { href: "#reservations", label: "Rezervasyon" },
     { href: "#contact", label: "İletişim" },
@@ -495,6 +525,163 @@ function About() {
             "Deniz bizim kilerimiz.<br />Sahil ise yemek odamız."
           </blockquote>
         </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ----------------------------- gallery ---------------------------- */
+
+const GALLERY: { src: string; alt: string; span?: string }[] = [
+  {
+    src: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=70&auto=format&fit=crop",
+    alt: "Sahilde akşam yemeği, mum ışığı",
+    span: "sm:col-span-2 sm:row-span-2",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=900&q=70&auto=format&fit=crop",
+    alt: "Izgara balık ve limon",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1481931098730-318b6f776db0?w=900&q=70&auto=format&fit=crop",
+    alt: "Taze el yapımı makarna",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=900&q=70&auto=format&fit=crop",
+    alt: "Taş fırında pizza",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=900&q=70&auto=format&fit=crop",
+    alt: "Buzlu rakı ve meze",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1533777857889-4be7c70b33f7?w=1200&q=70&auto=format&fit=crop",
+    alt: "Gün batımında deniz ve sahil",
+    span: "sm:col-span-2",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=900&q=70&auto=format&fit=crop",
+    alt: "Soğuk bira, sahil masası",
+  },
+];
+
+function Gallery() {
+  const [open, setOpen] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+      if (e.key === "ArrowRight") setOpen((i) => (i === null ? 0 : (i + 1) % GALLERY.length));
+      if (e.key === "ArrowLeft") setOpen((i) => (i === null ? 0 : (i - 1 + GALLERY.length) % GALLERY.length));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <section id="gallery" className="relative py-24 sm:py-32">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <motion.div
+          variants={fadeUp}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.4 }}
+          className="mx-auto max-w-2xl text-center"
+        >
+          <span className="eyebrow">Galeri</span>
+          <h2 className="mt-4 font-display text-4xl sm:text-5xl tracking-tight text-navy">
+            Sahilden <em className="italic">Kareler</em>
+          </h2>
+          <p className="mt-4 text-foreground/70">
+            Mutfaktan tabağa, kumdan masaya — Moonsbeach'in günlük ritmi.
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.1 }}
+          variants={{ show: { transition: { staggerChildren: 0.06 } } }}
+          className="mt-12 grid auto-rows-[180px] grid-cols-2 gap-3 sm:auto-rows-[220px] sm:grid-cols-4 sm:gap-4"
+        >
+          {GALLERY.map((g, i) => (
+            <motion.button
+              key={g.src}
+              type="button"
+              onClick={() => setOpen(i)}
+              custom={i}
+              variants={fadeUp}
+              className={`group relative overflow-hidden rounded-2xl shadow-card transition-all duration-500 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-coral ${g.span ?? ""}`}
+            >
+              <img
+                src={g.src}
+                alt={g.alt}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/55 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+              <span className="pointer-events-none absolute bottom-3 left-3 right-3 text-left font-display text-sm italic text-background opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+                {g.alt}
+              </span>
+            </motion.button>
+          ))}
+        </motion.div>
+      </div>
+
+      <AnimatePresence>
+        {open !== null && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setOpen(null)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-navy/85 backdrop-blur-md p-4"
+          >
+            <button
+              type="button"
+              aria-label="Kapat"
+              onClick={() => setOpen(null)}
+              className="absolute top-5 right-5 grid h-11 w-11 place-items-center rounded-full bg-background/15 text-background hover:bg-background/25"
+            >
+              <span className="text-2xl leading-none">×</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Önceki"
+              onClick={(e) => { e.stopPropagation(); setOpen((i) => (i === null ? 0 : (i - 1 + GALLERY.length) % GALLERY.length)); }}
+              className="absolute left-4 sm:left-8 grid h-11 w-11 place-items-center rounded-full bg-background/15 text-background hover:bg-background/25"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Sonraki"
+              onClick={(e) => { e.stopPropagation(); setOpen((i) => (i === null ? 0 : (i + 1) % GALLERY.length)); }}
+              className="absolute right-4 sm:right-8 grid h-11 w-11 place-items-center rounded-full bg-background/15 text-background hover:bg-background/25"
+            >
+              ›
+            </button>
+            <motion.img
+              key={open}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              src={GALLERY[open].src.replace("w=900", "w=1600").replace("w=1200", "w=1800")}
+              alt={GALLERY[open].alt}
+              className="max-h-[85vh] max-w-[92vw] rounded-2xl object-contain shadow-card-hover"
+            />
+            <span className="absolute bottom-6 left-1/2 -translate-x-1/2 font-display italic text-background/85 text-sm sm:text-base">
+              {GALLERY[open].alt}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-20">
+        <TideWave />
       </div>
     </section>
   );
