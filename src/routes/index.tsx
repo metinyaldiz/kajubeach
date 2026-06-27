@@ -152,6 +152,7 @@ function Navbar() {
 
   const links = [
     { href: "#menu", label: "Menü" },
+    { href: "#gallery", label: "Galeri" },
     { href: "#about", label: "Hakkımızda" },
     { href: "#reservations", label: "Rezervasyon" },
     { href: "#contact", label: "İletişim" },
