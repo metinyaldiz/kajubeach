@@ -407,7 +407,7 @@ function Hero() {
           transition={{ duration: 1, delay: 0.85 }}
           className="mt-6 max-w-xl text-base sm:text-lg text-background/80 leading-relaxed"
         >
-          Taze makarnalar, günün balığı, taş fırın pizza ve buz gibi biralar —
+          Özel köfteler, taze burgerlar, el yapımı makarna ve taş fırın pizzalar —
           dalgaların ayaklarınıza kadar geldiği bir sofrada.
         </motion.p>
         <motion.div
