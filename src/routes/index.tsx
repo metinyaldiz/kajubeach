@@ -553,16 +553,14 @@ function Menu() {
               variants={fadeUp}
               className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
                 <div>
                   <span className="text-2xl">{d.emoji}</span>
                   <h3 className="relative mt-3 inline-block font-display text-xl text-navy">
                     {d.name}
                     <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-coral transition-transform duration-500 group-hover:scale-x-100" />
                   </h3>
-                  <p className="mt-2 text-sm text-foreground/65 leading-relaxed">{d.desc}</p>
                 </div>
-                <div className="shrink-0 font-mono text-sm text-coral">{d.price}</div>
               </div>
             </motion.article>
           ))}
