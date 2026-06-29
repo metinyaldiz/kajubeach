@@ -11,12 +11,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Sahil kenarında açık hava restoranı. Taze makarnalar, günlük balık, taş fırın pizza ve bira tabakları; dalgaların ayağınıza kadar geldiği bir sofrada.",
+          "Sahil kenarında açık hava restoranı. Özel köfteler, burgerlar, el yapımı makarna ve taş fırın pizza; dalgaların ayağınıza kadar geldiği bir sofrada.",
       },
       { property: "og:title", content: "Moonsbeach — Dalgaların Sofrayla Buluştuğu Yer" },
       {
         property: "og:description",
-        content: "Taze makarnalar, balık, pizza ve bira tabakları sahilin tam kenarında.",
+        content: "Köfte, burger, makarna, pizza ve Türk şarapları sahilin tam kenarında.",
       },
     ],
   }),
