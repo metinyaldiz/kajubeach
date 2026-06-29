@@ -25,7 +25,7 @@ export const Route = createFileRoute("/")({
 
 /* ------------------------------ data ------------------------------ */
 
-type Dish = { name: string; desc: string; price: string; emoji: string };
+type Dish = { name: string; emoji: string };
 type Category = { id: string; label: string; emoji: string; items: Dish[] };
 
 const MENU: Category[] = [
@@ -34,10 +34,10 @@ const MENU: Category[] = [
     label: "Sıcak İçecekler",
     emoji: "☕",
     items: [
-      { name: "Çay", desc: "Geleneksel demleme, ince belli bardakta.", price: "₺—", emoji: "🍵" },
-      { name: "Türk Kahvesi", desc: "Köpüklü, lokum eşliğinde.", price: "₺—", emoji: "☕" },
-      { name: "Nescafe Original", desc: "Klasik kahve keyfi.", price: "₺—", emoji: "☕" },
-      { name: "Nescafe Sütlü", desc: "Sütün yumuşaklığıyla.", price: "₺—", emoji: "🥛" },
+      { name: "Çay", emoji: "🍵" },
+      { name: "Türk Kahvesi", emoji: "☕" },
+      { name: "Nescafe Original", emoji: "☕" },
+      { name: "Nescafe Sütlü", emoji: "🥛" },
     ],
   },
   {
@@ -45,12 +45,12 @@ const MENU: Category[] = [
     label: "Burgerlar",
     emoji: "🍔",
     items: [
-      { name: "Hamburger", desc: "Klasik lezzet, taze malzemeler.", price: "₺—", emoji: "🍔" },
-      { name: "Cheeseburger", desc: "Erimiş kaşar peyniriyle.", price: "₺—", emoji: "🧀" },
-      { name: "Mushroom Burger", desc: "Kremalı mantar soslu.", price: "₺—", emoji: "🍄" },
-      { name: "Karamelize Soğan", desc: "Tatlı-soğan hazzı.", price: "₺—", emoji: "🧅" },
-      { name: "Koyu Special Burger", desc: "Mozzarella ve özel sos.", price: "₺—", emoji: "🌟" },
-      { name: "Chili Burger", desc: "Baharatlı, ateşli lezzet.", price: "₺—", emoji: "🌶️" },
+      { name: "Hamburger", emoji: "🍔" },
+      { name: "Cheeseburger", emoji: "🧀" },
+      { name: "Mushroom Burger", emoji: "🍄" },
+      { name: "Karamelize Soğan", emoji: "🧅" },
+      { name: "Koyu Special Burger (Mozzarella)", emoji: "🌟" },
+      { name: "Chili Burger", emoji: "🌶️" },
     ],
   },
   {
@@ -58,12 +58,12 @@ const MENU: Category[] = [
     label: "Köfteler",
     emoji: "🥩",
     items: [
-      { name: "Kıytık Köfte", desc: "Şiş köfte, yoğurt, sos; güveçte servis.", price: "₺—", emoji: "🍢" },
-      { name: "Izgara Köfte", desc: "Standart; biber, domates, patates eşliğinde.", price: "₺—", emoji: "🥩" },
-      { name: "Kaşarlı Köfte", desc: "Standart; biber, domates, patates tabak.", price: "₺—", emoji: "🧀" },
-      { name: "Koyu Special", desc: "Beğendili, güveçte, kibrit.", price: "₺—", emoji: "🌟" },
-      { name: "Rodop", desc: "Standart patates eşliğinde.", price: "₺—", emoji: "🥔" },
-      { name: "Enginarlı Köfte", desc: "Kaşarlı yerine taze enginar.", price: "₺—", emoji: "🍃" },
+      { name: "Kıytık Köfte (Şiş Köfte, Yoğurt, Sos, Güveçte)", emoji: "🍢" },
+      { name: "Izgara Köfte (Standart, Biber, Domates, Patates)", emoji: "🥩" },
+      { name: "Kaşarlı Köfte (Standart, Biber, Domates, Patates Tabak)", emoji: "🧀" },
+      { name: "Koyu Special (Beğendili, Güveçte, Kibrit)", emoji: "🌟" },
+      { name: "Rodop (Standart Patates)", emoji: "🥔" },
+      { name: "Enginarlı Köfte (Kaşarlı yerine enginar)", emoji: "🍃" },
     ],
   },
   {
@@ -71,14 +71,14 @@ const MENU: Category[] = [
     label: "Tavuk Yemekleri",
     emoji: "🍗",
     items: [
-      { name: "Tavuk Şiş", desc: "Marine edilmiş, ızgarada.", price: "₺—", emoji: "🍢" },
-      { name: "Tavuk Pirzola", desc: "Kemikli, sulu, közlenmiş.", price: "₺—", emoji: "🍗" },
-      { name: "Tavuk Kanat", desc: "Baharatlı, çıtır kanatlar.", price: "₺—", emoji: "🍖" },
-      { name: "Şnitzel", desc: "Pane çıtır, limon ve patates.", price: "₺—", emoji: "🍴" },
-      { name: "Köri Soslu", desc: "Kremalı köri sosuyla.", price: "₺—", emoji: "🥘" },
-      { name: "Kekikli Tavuk", desc: "Taze kekik, zeytinyağı, köz.", price: "₺—", emoji: "🌿" },
-      { name: "Acı Soslu", desc: "Baharat sevenlere.", price: "₺—", emoji: "🌶️" },
-      { name: "Koyu Special Tavuk", desc: "Kremalı mantar soslu.", price: "₺—", emoji: "🌟" },
+      { name: "Tavuk Şiş", emoji: "🍢" },
+      { name: "Tavuk Pirzola", emoji: "🍗" },
+      { name: "Tavuk Kanat", emoji: "🍖" },
+      { name: "Şnitzel", emoji: "🍴" },
+      { name: "Köri Soslu", emoji: "🥘" },
+      { name: "Kekikli Tavuk", emoji: "🌿" },
+      { name: "Acı Soslu", emoji: "🌶️" },
+      { name: "Koyu Special Tavuk (Kremalı Mantarlı)", emoji: "🌟" },
     ],
   },
   {
@@ -86,13 +86,13 @@ const MENU: Category[] = [
     label: "Makarnalar & Mantı",
     emoji: "🍝",
     items: [
-      { name: "Tai Tagliatelle Bolonez", desc: "Klasik Bolonez sos, taze tagliatelle.", price: "₺—", emoji: "🍝" },
-      { name: "Fettucini Alfredo", desc: "Kremalı Parmesan sos.", price: "₺—", emoji: "🍜" },
-      { name: "Spagetti Pomodoro", desc: "Taze domates, sarımsak, fesleğen.", price: "₺—", emoji: "🍅" },
-      { name: "Penne Arabiata", desc: "Acılı domates sos, sarımsak.", price: "₺—", emoji: "🌶️" },
-      { name: "Pipette Kremalı Mantar", desc: "Krema ve orman mantarı.", price: "₺—", emoji: "🍄" },
-      { name: "Lazanya", desc: "Kat kat lezzet, fırından.", price: "₺—", emoji: "🧀" },
-      { name: "Ev Mantısı", desc: "El açması, yoğurt, tereyağında sumak.", price: "₺—", emoji: "🥟" },
+      { name: "Tai Tagliatelle Bolonez", emoji: "🍝" },
+      { name: "Fettucini Alfredo", emoji: "🍜" },
+      { name: "Spagetti Pomodoro", emoji: "🍅" },
+      { name: "Penne Arabiata", emoji: "🌶️" },
+      { name: "Pipette Kremalı Mantar", emoji: "🍄" },
+      { name: "Lazanya", emoji: "🧀" },
+      { name: "Ev Mantısı", emoji: "🥟" },
     ],
   },
   {
@@ -100,23 +100,23 @@ const MENU: Category[] = [
     label: "Pizzalar",
     emoji: "🍕",
     items: [
-      { name: "Karışık Pizza", desc: "Sucuk, pastırma, mantar, zeytin, biber, mozzarella.", price: "₺—", emoji: "🍕" },
-      { name: "Sucuklu Pizza", desc: "Bol sucuk, mozzarella, domates sos.", price: "₺—", emoji: "🌭" },
-      { name: "Margarita", desc: "Domates sos, mozzarella, taze fesleğen.", price: "₺—", emoji: "🍅" },
-      { name: "Mantarlı Pizza", desc: "Orman mantarı, kaşar, krema.", price: "₺—", emoji: "🍄" },
-      { name: "Ton Balıklı Pizza", desc: "Ton balığı, mısır, kırmızı soğan.", price: "₺—", emoji: "🐟" },
-      { name: "Tavuklu Pizza", desc: "Izgara tavuk, mantar, biber.", price: "₺—", emoji: "🍗" },
+      { name: "Karışık Pizza", emoji: "🍕" },
+      { name: "Sucuklu Pizza", emoji: "🌭" },
+      { name: "Margarita", emoji: "🍅" },
+      { name: "Mantarlı Pizza", emoji: "🍄" },
+      { name: "Ton Balıklı Pizza", emoji: "🐟" },
+      { name: "Tavuklu Pizza", emoji: "🍗" },
     ],
   },
   {
     id: "gozleme",
-    label: "Gözemeler",
+    label: "Gözlemeler",
     emoji: "🫓",
     items: [
-      { name: "Peynirli Gözleme", desc: "Taze peynir, yufka, kızartma.", price: "₺—", emoji: "🧀" },
-      { name: "Kaşarlı Gözleme", desc: "Erimiş kaşar, çıtır yufka.", price: "₺—", emoji: "🧀" },
-      { name: "Patatesli Gözleme", desc: "Baharatlı patates dolgu.", price: "₺—", emoji: "🥔" },
-      { name: "Otlu Peynirli Gözleme", desc: "Taze otlar, peynir karışımı.", price: "₺—", emoji: "🌿" },
+      { name: "Peynirli Gözleme", emoji: "🧀" },
+      { name: "Kaşarlı Gözleme", emoji: "🧀" },
+      { name: "Patatesli Gözleme", emoji: "🥔" },
+      { name: "Otlu Peynirli Gözleme", emoji: "🌿" },
     ],
   },
   {
@@ -124,9 +124,9 @@ const MENU: Category[] = [
     label: "Tostlar",
     emoji: "🥪",
     items: [
-      { name: "Kaşarlı Tost", desc: "Bol kaşar, çıtır ekmek.", price: "₺—", emoji: "🧀" },
-      { name: "Karışık Tost", desc: "Kaşar, sucuk, domates.", price: "₺—", emoji: "🥪" },
-      { name: "Sucuklu Tost", desc: "Sucuk ve kaşar uyumu.", price: "₺—", emoji: "🌭" },
+      { name: "Kaşarlı Tost", emoji: "🧀" },
+      { name: "Karışık Tost", emoji: "🥪" },
+      { name: "Sucuklu Tost", emoji: "🌭" },
     ],
   },
   {
@@ -134,13 +134,13 @@ const MENU: Category[] = [
     label: "Salatalar",
     emoji: "🥗",
     items: [
-      { name: "Mevsim Salatası", desc: "Taze sebzeler, zeytinyağı, nar ekşisi.", price: "₺—", emoji: "🥬" },
-      { name: "Roka Salatası", desc: "Roka, cherry domates, Parmesan.", price: "₺—", emoji: "🍃" },
-      { name: "İstanbul Salatası", desc: "Klasik İstanbul lezzeti.", price: "₺—", emoji: "🏙️" },
-      { name: "Kinoa Salata", desc: "Kinoa, avokado, taze sebzeler.", price: "₺—", emoji: "🥑" },
-      { name: "Beluga", desc: "Siyah mercimek, ezine peyniri.", price: "₺—", emoji: "🖤" },
-      { name: "Sezar Salata", desc: "Marul, çıtır tavuk, Sezar sos.", price: "₺—", emoji: "🥗" },
-      { name: "Çıtır Tavuklu Salata", desc: "Pane tavuk, sebze karışımı.", price: "₺—", emoji: "🍗" },
+      { name: "Mevsim Salatası", emoji: "🥬" },
+      { name: "Roka Salatası", emoji: "🍃" },
+      { name: "İstanbul Salatası", emoji: "🏙️" },
+      { name: "Kinoa Salata", emoji: "🥑" },
+      { name: "Beluga", emoji: "🖤" },
+      { name: "Sezar Salata", emoji: "🥗" },
+      { name: "Çıtır Tavuklu Salata", emoji: "🍗" },
     ],
   },
   {
@@ -148,17 +148,17 @@ const MENU: Category[] = [
     label: "Snacks / Aperitifler",
     emoji: "🍟",
     items: [
-      { name: "Patates Kızartması", desc: "Altın sarısı, çıtır.", price: "₺—", emoji: "🍟" },
-      { name: "Duble Patates", desc: "Çift porsiyon, çıtır keyif.", price: "₺—", emoji: "🍟" },
-      { name: "Patates Kroket", desc: "İçi yumuşak, dışı çıtır.", price: "₺—", emoji: "🥔" },
-      { name: "Bira Tabağı", desc: "Atıştırmalık çeşitleri, soslar.", price: "₺—", emoji: "🍺" },
-      { name: "Çıtır Tavuk", desc: "Pane tavuk parçaları, sos.", price: "₺—", emoji: "🍗" },
-      { name: "Çıtır Mantı", desc: "Kızarmış mantı, sarımsaklı yoğurt.", price: "₺—", emoji: "🥟" },
-      { name: "Sigara Böreği", desc: "Peynirli, çıtır yufka.", price: "₺—", emoji: "🚬" },
-      { name: "Paçanga Böreği", desc: "Pastırmalı, kaşarlı.", price: "₺—", emoji: "🌶️" },
-      { name: "Kalamar", desc: "Çıtır kalamar, tarator.", price: "₺—", emoji: "🦑" },
-      { name: "Karides", desc: "Izgara veya tava, baharatlı.", price: "₺—", emoji: "🍤" },
-      { name: "Ciğer", desc: "Arnavut ciğeri, soğan sumak.", price: "₺—", emoji: "🥩" },
+      { name: "Patates Kızartması", emoji: "🍟" },
+      { name: "Duble Patates", emoji: "🍟" },
+      { name: "Patates Kroket", emoji: "🥔" },
+      { name: "Bira Tabağı", emoji: "🍺" },
+      { name: "Çıtır Tavuk", emoji: "🍗" },
+      { name: "Çıtır Mantı", emoji: "🥟" },
+      { name: "Sigara Böreği", emoji: "🚬" },
+      { name: "Paçanga Böreği", emoji: "🌶️" },
+      { name: "Kalamar", emoji: "🦑" },
+      { name: "Karides", emoji: "🍤" },
+      { name: "Ciğer", emoji: "🥩" },
     ],
   },
   {
@@ -166,35 +166,35 @@ const MENU: Category[] = [
     label: "Soğuk İçecekler",
     emoji: "🥤",
     items: [
-      { name: "Fanta", desc: "Kutu.", price: "₺—", emoji: "🟠" },
-      { name: "Sprite", desc: "Kutu.", price: "₺—", emoji: "🟢" },
-      { name: "Coca-Cola Orijinal", desc: "Kırmızı kutu.", price: "₺—", emoji: "🔴" },
-      { name: "Coca-Cola Zero Sugar", desc: "Siyah kutu.", price: "₺—", emoji: "⚫" },
-      { name: "Fuse Tea Şeftali", desc: "Kutu.", price: "₺—", emoji: "🍑" },
-      { name: "Fuse Tea Limon", desc: "Kutu.", price: "₺—", emoji: "🍋" },
-      { name: "Fuse Tea Karpuz & Muz", desc: "Kutu.", price: "₺—", emoji: "🍉" },
-      { name: "Fuse Tea Kavun & Çilek", desc: "Kutu.", price: "₺—", emoji: "🍈" },
-      { name: "Fuse Tea Mango & Ananas", desc: "Kutu.", price: "₺—", emoji: "🥭" },
-      { name: "Cappy Karışık", desc: "Kutu meyve suyu.", price: "₺—", emoji: "🧃" },
-      { name: "Damla Minera Sade", desc: "Yeşil şişe, maden suyu.", price: "₺—", emoji: "💧" },
-      { name: "Damla Minera Limonlu", desc: "Yeşil şişe, maden suyu.", price: "₺—", emoji: "🍋" },
-      { name: "Mis Ayran", desc: "Şişe ve bardak.", price: "₺—", emoji: "🥛" },
-      { name: "Doğanay Şalgam", desc: "Küçük şişe.", price: "₺—", emoji: "🟣" },
-      { name: "Damla Su", desc: "Küçük ve büyük pet şişe.", price: "₺—", emoji: "💧" },
+      { name: "Fanta (Kutu)", emoji: "🟠" },
+      { name: "Sprite (Kutu)", emoji: "🟢" },
+      { name: "Coca-Cola Orijinal Tat (Kırmızı Kutu)", emoji: "🔴" },
+      { name: "Coca-Cola Zero Sugar (Siyah Kutu)", emoji: "⚫" },
+      { name: "Fuse Tea Şeftali (Kutu)", emoji: "🍑" },
+      { name: "Fuse Tea Limon (Kutu)", emoji: "🍋" },
+      { name: "Fuse Tea Karpuz & Muz (Kutu)", emoji: "🍉" },
+      { name: "Fuse Tea Kavun & Çilek (Kutu)", emoji: "🍈" },
+      { name: "Fuse Tea Mango & Ananas (Kutu)", emoji: "🥭" },
+      { name: "Cappy Karışık Meyve Suyu (Kutu)", emoji: "🧃" },
+      { name: "Damla Minera Maden Suyu (Sade / Yeşil şişe)", emoji: "💧" },
+      { name: "Damla Minera Limonlu Maden Suyu (Yeşil şişe)", emoji: "🍋" },
+      { name: "Mis Ayran (Şişe ve bardak)", emoji: "🥛" },
+      { name: "Doğanay Şalgam Suyu (Küçük şişe)", emoji: "🟣" },
+      { name: "Damla Su (Küçük ve büyük pet şişe)", emoji: "💧" },
     ],
   },
   {
     id: "sarap-raki",
-    label: "Şaraplar & Rakılar",
+    label: "Şaraplar & Rakılar (Yeni Eklenenler)",
     emoji: "🍷",
     items: [
-      { name: "Sava Classic 2025 Shiraz", desc: "Öküzgözü, Güney Denizli; kırmızı, sek.", price: "₺—", emoji: "🍷" },
-      { name: "Sava Classic 2024 Kalecik", desc: "Kalecik Karası & Öküzgözü; roze, sek.", price: "₺—", emoji: "🌹" },
-      { name: "Sava Beyaz Şarap", desc: "Sultaniye karışımı; beyaz, sek.", price: "₺—", emoji: "🥂" },
-      { name: "Cielo Merlot", desc: "Yumuşak içim, kırmızı.", price: "₺—", emoji: "🍷" },
-      { name: "Smyrna", desc: "Ege bağlarından; beyaz.", price: "₺—", emoji: "🥂" },
-      { name: "Beylerbeyi Göbek Rakısı", desc: "Klasik ve hasır kaplamalı şişe.", price: "₺—", emoji: "🥃" },
-      { name: "Tekirdağ Rakısı Altın Seri", desc: "Altın seri, yumuşak içim.", price: "₺—", emoji: "🥃" },
+      { name: "Sava Classic 2025 Shiraz Öküzgözü Güney Denizli (Kırmızı Sek Şarap)", emoji: "🍷" },
+      { name: "Sava Classic 2024 Kalecik Karası Öküzgözü Güney Denizli (Roze Sek Şarap)", emoji: "🌹" },
+      { name: "Sava Beyaz Şarap (Muhtemelen Sultaniye/Sauvignon Blanc, etiketi tam okunmuyor)", emoji: "🥂" },
+      { name: "Cielo Merlot", emoji: "🍷" },
+      { name: "Smyrna (Muhtemelen beyaz şarap, etiketi tam okunmuyor)", emoji: "🥂" },
+      { name: "Beylerbeyi Göbek Rakısı (Klasik Şişe ve Hasır Kaplamalı Şişe)", emoji: "🥃" },
+      { name: "Tekirdağ Rakısı Altın Seri", emoji: "🥃" },
     ],
   },
 ];
@@ -553,16 +553,14 @@ function Menu() {
               variants={fadeUp}
               className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
                 <div>
                   <span className="text-2xl">{d.emoji}</span>
                   <h3 className="relative mt-3 inline-block font-display text-xl text-navy">
                     {d.name}
                     <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-coral transition-transform duration-500 group-hover:scale-x-100" />
                   </h3>
-                  <p className="mt-2 text-sm text-foreground/65 leading-relaxed">{d.desc}</p>
                 </div>
-                <div className="shrink-0 font-mono text-sm text-coral">{d.price}</div>
               </div>
             </motion.article>
           ))}
