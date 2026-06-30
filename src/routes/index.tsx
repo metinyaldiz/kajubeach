@@ -25,8 +25,36 @@ export const Route = createFileRoute("/")({
 
 /* ------------------------------ data ------------------------------ */
 
-type Dish = { name: string; emoji: string };
-type Category = { id: string; label: string; emoji: string; items: Dish[] };
+type Dish = { name: string; emoji: string; image?: string; ingredients?: string };
+type Category = { id: string; label: string; emoji: string; items: Dish[]; hideDetails?: boolean };
+
+const CATEGORIES_WITHOUT_DETAILS = new Set(["sicak-icecek", "soguk-icecek", "snacks", "sarap-raki"]);
+
+const IMG = {
+  burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&q=70&auto=format&fit=crop",
+  cheeseburger: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1200&q=70&auto=format&fit=crop",
+  mushroomBurger: "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?w=1200&q=70&auto=format&fit=crop",
+  chiliBurger: "https://images.unsplash.com/photo-1550317138-10000687a72b?w=1200&q=70&auto=format&fit=crop",
+  kofte: "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=1200&q=70&auto=format&fit=crop",
+  kofteGuvec: "https://images.unsplash.com/photo-1625938144755-652e08e359b7?w=1200&q=70&auto=format&fit=crop",
+  tavukSis: "https://images.unsplash.com/photo-1604908554049-0331c0c42c5a?w=1200&q=70&auto=format&fit=crop",
+  tavukKanat: "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=1200&q=70&auto=format&fit=crop",
+  snitzel: "https://images.unsplash.com/photo-1599921841143-819065a55cc6?w=1200&q=70&auto=format&fit=crop",
+  pasta: "https://images.unsplash.com/photo-1481931098730-318b6f776db0?w=1200&q=70&auto=format&fit=crop",
+  bolonez: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=1200&q=70&auto=format&fit=crop",
+  alfredo: "https://images.unsplash.com/photo-1645112411341-6c4fd023714a?w=1200&q=70&auto=format&fit=crop",
+  arabiata: "https://images.unsplash.com/photo-1572441713132-c542fc4fe282?w=1200&q=70&auto=format&fit=crop",
+  lazanya: "https://images.unsplash.com/photo-1619895092538-128f4d2fdef5?w=1200&q=70&auto=format&fit=crop",
+  manti: "https://images.unsplash.com/photo-1626844131082-256783844137?w=1200&q=70&auto=format&fit=crop",
+  pizza: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&q=70&auto=format&fit=crop",
+  margarita: "https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=1200&q=70&auto=format&fit=crop",
+  pizzaMantar: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=1200&q=70&auto=format&fit=crop",
+  gozleme: "https://images.unsplash.com/photo-1631898039984-fd5b6b1a9d04?w=1200&q=70&auto=format&fit=crop",
+  tost: "https://images.unsplash.com/photo-1528736235302-52922df5c122?w=1200&q=70&auto=format&fit=crop",
+  salata: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1200&q=70&auto=format&fit=crop",
+  sezar: "https://images.unsplash.com/photo-1550304943-4f24f54ddde9?w=1200&q=70&auto=format&fit=crop",
+  roka: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=1200&q=70&auto=format&fit=crop",
+};
 
 const MENU: Category[] = [
   {
