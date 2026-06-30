@@ -526,7 +526,18 @@ function OceanWaves() {
 
 function Menu() {
   const [active, setActive] = useState<string>(MENU[0].id);
+  const [openDish, setOpenDish] = useState<Dish | null>(null);
   const cat = MENU.find((c) => c.id === active)!;
+  const showDetails = !CATEGORIES_WITHOUT_DETAILS.has(cat.id);
+
+  useEffect(() => {
+    if (!openDish) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenDish(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openDish]);
 
   return (
     <section id="menu" className="relative py-24 sm:py-32">
@@ -574,26 +585,89 @@ function Menu() {
           variants={{ show: { transition: { staggerChildren: 0.07 } } }}
           className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {cat.items.map((d, i) => (
-            <motion.article
-              key={d.name}
-              custom={i}
-              variants={fadeUp}
-              className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover"
-            >
-              <div className="flex items-start gap-4">
-                <div>
-                  <span className="text-2xl">{d.emoji}</span>
-                  <h3 className="relative mt-3 inline-block font-display text-xl text-navy">
-                    {d.name}
-                    <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-coral transition-transform duration-500 group-hover:scale-x-100" />
-                  </h3>
+          {cat.items.map((d, i) => {
+            const clickable = showDetails;
+            const Wrapper: any = clickable ? motion.button : motion.article;
+            return (
+              <Wrapper
+                key={d.name}
+                custom={i}
+                variants={fadeUp}
+                {...(clickable
+                  ? { type: "button", onClick: () => setOpenDish(d) }
+                  : {})}
+                className={`group relative overflow-hidden rounded-2xl border border-border bg-card p-6 text-left shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+                  clickable ? "cursor-pointer w-full" : ""
+                }`}
+              >
+                <div className="flex items-start gap-4">
+                  <div>
+                    <span className="text-2xl">{d.emoji}</span>
+                    <h3 className="relative mt-3 inline-block font-display text-xl text-navy">
+                      {d.name}
+                      <span className="pointer-events-none absolute -bottom-1 left-0 h-[2px] w-full origin-left scale-x-0 bg-coral transition-transform duration-500 group-hover:scale-x-100" />
+                    </h3>
+                    {clickable && (
+                      <p className="mt-2 text-xs uppercase tracking-widest text-coral/80">
+                        Detay için tıklayın →
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </motion.article>
-          ))}
+              </Wrapper>
+            );
+          })}
         </motion.div>
       </div>
+
+      <AnimatePresence>
+        {openDish && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setOpenDish(null)}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-navy/85 backdrop-blur-md p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl overflow-hidden rounded-3xl bg-background shadow-card-hover"
+            >
+              <button
+                type="button"
+                aria-label="Kapat"
+                onClick={() => setOpenDish(null)}
+                className="absolute top-4 right-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-background/90 text-navy shadow-card hover:bg-background"
+              >
+                <span className="text-2xl leading-none">×</span>
+              </button>
+              {openDish.image && (
+                <img
+                  src={openDish.image}
+                  alt={openDish.name}
+                  className="h-64 w-full object-cover sm:h-80"
+                />
+              )}
+              <div className="p-7 sm:p-9">
+                <span className="text-3xl">{openDish.emoji}</span>
+                <h3 className="mt-2 font-display text-2xl sm:text-3xl text-navy">
+                  {openDish.name}
+                </h3>
+                <div className="mt-5">
+                  <span className="eyebrow">İçindekiler</span>
+                  <p className="mt-3 text-foreground/80 leading-relaxed">
+                    {openDish.ingredients ?? "Detaylar yakında."}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="mt-20">
         <TideWave />
