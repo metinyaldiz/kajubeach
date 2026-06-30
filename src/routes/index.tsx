@@ -247,7 +247,7 @@ const fadeUp: any = {
 
 /* ------------------------------ page ------------------------------ */
 
-function MoonsbeachPage() {
+function KajubeachPage() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
       <Navbar />
@@ -639,7 +639,7 @@ function About() {
             Denizin kıyısında bir sofra
           </h2>
           <p className="mt-6 text-foreground/75 leading-relaxed">
-            Moonsbeach, Akdeniz kıyılarında geçirilen uzun akşamlardan doğdu — sıcak kumda
+            kajubeach, Akdeniz kıyılarında geçirilen uzun akşamlardan doğdu — sıcak kumda
             çıplak ayak, rüzgârda tuz tadı ve sabah teknelerinin getirdiğiyle kurulan
             bir mutfak. Evde nasıl yiyorsak öyle pişiriyoruz: sade, sabırlı, ellerimizle
             ve gözümüz hep denizde.
@@ -717,7 +717,7 @@ function Gallery() {
             Sahilden <em className="italic">Kareler</em>
           </h2>
           <p className="mt-4 text-foreground/70">
-            Mutfaktan tabağa, kumdan masaya — Moonsbeach'in günlük ritmi.
+            Mutfaktan tabağa, kumdan masaya — kajubeach'in günlük ritmi.
           </p>
         </motion.div>
 
@@ -958,7 +958,7 @@ function Footer() {
           <div>
             <div className="flex items-center gap-2">
               <WaveGlyph className="text-sand" />
-              <span className="font-display italic text-2xl">Moonsbeach</span>
+              <span className="font-display italic text-2xl">kajubeach</span>
             </div>
             <p className="mt-3 max-w-xs text-sm text-background/70 italic font-display">
               Dalgaların sofrayla buluştuğu yer.
@@ -1002,7 +1002,7 @@ function Footer() {
         </div>
 
         <div className="mt-14 border-t border-background/10 pt-6 text-xs text-background/50 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>© {new Date().getFullYear()} Moonsbeach. Tüm hakları saklıdır.</span>
+          <span>© {new Date().getFullYear()} kajubeach. Tüm hakları saklıdır.</span>
           <span className="font-mono uppercase tracking-widest">Sahilin Kenarında</span>
         </div>
       </div>
