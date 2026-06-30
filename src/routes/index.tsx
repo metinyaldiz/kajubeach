@@ -302,7 +302,7 @@ function Navbar() {
               scrolled ? "text-navy" : "text-background"
             }`}
           >
-            Moonsbeach
+            kajubeach
           </span>
         </a>
 
