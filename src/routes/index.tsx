@@ -7,20 +7,20 @@ import ambianceImg from "@/assets/ambiance.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Moonsbeach — Dalgaların Sofrayla Buluştuğu Yer" },
+      { title: "kajubeach — Dalgaların Sofrayla Buluştuğu Yer" },
       {
         name: "description",
         content:
           "Sahil kenarında açık hava restoranı. Özel köfteler, burgerlar, el yapımı makarna ve taş fırın pizza; dalgaların ayağınıza kadar geldiği bir sofrada.",
       },
-      { property: "og:title", content: "Moonsbeach — Dalgaların Sofrayla Buluştuğu Yer" },
+      { property: "og:title", content: "kajubeach — Dalgaların Sofrayla Buluştuğu Yer" },
       {
         property: "og:description",
         content: "Köfte, burger, makarna, pizza ve Türk şarapları sahilin tam kenarında.",
       },
     ],
   }),
-  component: MoonsbeachPage,
+  component: KajubeachPage,
 });
 
 /* ------------------------------ data ------------------------------ */
