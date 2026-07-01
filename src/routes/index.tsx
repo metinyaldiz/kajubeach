@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TideWave } from "@/components/TideWave";
 import ambianceImg from "@/assets/ambiance.jpg";
 
@@ -32,14 +32,20 @@ const CATEGORIES_WITHOUT_DETAILS = new Set(["sicak-icecek", "soguk-icecek", "sna
 
 const IMG = {
   burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&q=70&auto=format&fit=crop",
-  cheeseburger: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1200&q=70&auto=format&fit=crop",
-  mushroomBurger: "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?w=1200&q=70&auto=format&fit=crop",
+  cheeseburger: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=1200&q=70&auto=format&fit=crop",
+  mushroomBurger: "https://images.unsplash.com/photo-1585238342024-78d387f4a707?w=1200&q=70&auto=format&fit=crop",
+  onionBurger: "https://images.unsplash.com/photo-1607013251379-e6eecfffe234?w=1200&q=70&auto=format&fit=crop",
+  specialBurger: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=1200&q=70&auto=format&fit=crop",
   chiliBurger: "https://images.unsplash.com/photo-1550317138-10000687a72b?w=1200&q=70&auto=format&fit=crop",
   kofte: "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=1200&q=70&auto=format&fit=crop",
   kofteGuvec: "https://images.unsplash.com/photo-1625938144755-652e08e359b7?w=1200&q=70&auto=format&fit=crop",
-  tavukSis: "https://images.unsplash.com/photo-1604908554049-0331c0c42c5a?w=1200&q=70&auto=format&fit=crop",
+  kasarKofte: "https://images.unsplash.com/photo-1544025162-d76694265947?w=1200&q=70&auto=format&fit=crop",
+  tavukSis: "https://images.unsplash.com/photo-1544025162-d76694265947?w=1200&q=70&auto=format&fit=crop",
+  tavukPirzola: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=1200&q=70&auto=format&fit=crop",
   tavukKanat: "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=1200&q=70&auto=format&fit=crop",
   snitzel: "https://images.unsplash.com/photo-1599921841143-819065a55cc6?w=1200&q=70&auto=format&fit=crop",
+  tavukKori: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=1200&q=70&auto=format&fit=crop",
+  tavukAci: "https://images.unsplash.com/photo-1608039755401-742074f0548d?w=1200&q=70&auto=format&fit=crop",
   pasta: "https://images.unsplash.com/photo-1481931098730-318b6f776db0?w=1200&q=70&auto=format&fit=crop",
   bolonez: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=1200&q=70&auto=format&fit=crop",
   alfredo: "https://images.unsplash.com/photo-1645112411341-6c4fd023714a?w=1200&q=70&auto=format&fit=crop",
@@ -49,11 +55,26 @@ const IMG = {
   pizza: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&q=70&auto=format&fit=crop",
   margarita: "https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=1200&q=70&auto=format&fit=crop",
   pizzaMantar: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=1200&q=70&auto=format&fit=crop",
+  pizzaSucuk: "https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?w=1200&q=70&auto=format&fit=crop",
+  pizzaTuna: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=1200&q=70&auto=format&fit=crop",
+  pizzaTavuk: "https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=1200&q=70&auto=format&fit=crop",
   gozleme: "https://images.unsplash.com/photo-1631898039984-fd5b6b1a9d04?w=1200&q=70&auto=format&fit=crop",
+  gozlemePatates: "https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=1200&q=70&auto=format&fit=crop",
   tost: "https://images.unsplash.com/photo-1528736235302-52922df5c122?w=1200&q=70&auto=format&fit=crop",
+  tostSucuk: "https://images.unsplash.com/photo-1619096252214-ef06c45683e3?w=1200&q=70&auto=format&fit=crop",
   salata: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1200&q=70&auto=format&fit=crop",
   sezar: "https://images.unsplash.com/photo-1550304943-4f24f54ddde9?w=1200&q=70&auto=format&fit=crop",
-  roka: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=1200&q=70&auto=format&fit=crop",
+  roka: "https://images.unsplash.com/photo-1607532941433-304659e8198a?w=1200&q=70&auto=format&fit=crop",
+  kinoa: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=1200&q=70&auto=format&fit=crop",
+  istanbul: "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=1200&q=70&auto=format&fit=crop",
+  beluga: "https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=1200&q=70&auto=format&fit=crop",
+  citir: "https://images.unsplash.com/photo-1562967914-608f82629710?w=1200&q=70&auto=format&fit=crop",
+  levrek: "https://images.unsplash.com/photo-1535140728325-a4d3707eee94?w=1200&q=70&auto=format&fit=crop",
+  cupra: "https://images.unsplash.com/photo-1611599537845-1c7aca0091c0?w=1200&q=70&auto=format&fit=crop",
+  sardalya: "https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=1200&q=70&auto=format&fit=crop",
+  somon: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=1200&q=70&auto=format&fit=crop",
+  karides: "https://images.unsplash.com/photo-1625944525533-473f1b3d9684?w=1200&q=70&auto=format&fit=crop",
+  kalamar: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=1200&q=70&auto=format&fit=crop",
 };
 
 const MENU: Category[] = [
@@ -76,8 +97,8 @@ const MENU: Category[] = [
       { name: "Hamburger", emoji: "🍔", image: IMG.burger, ingredients: "Dana köfte, marul, domates, soğan, turşu, ev yapımı burger sosu, susamlı brioche ekmek." },
       { name: "Cheeseburger", emoji: "🧀", image: IMG.cheeseburger, ingredients: "Dana köfte, cheddar peyniri, marul, domates, soğan, turşu, burger sosu, brioche ekmek." },
       { name: "Mushroom Burger", emoji: "🍄", image: IMG.mushroomBurger, ingredients: "Dana köfte, tereyağında sote mantar, cheddar, marul, kremalı mantar sos, brioche ekmek." },
-      { name: "Karamelize Soğan", emoji: "🧅", image: IMG.burger, ingredients: "Dana köfte, balzamik ile karamelize soğan, cheddar, roka, brioche ekmek." },
-      { name: "Koyu Special Burger (Mozzarella)", emoji: "🌟", image: IMG.cheeseburger, ingredients: "Çift kat dana köfte, eritilmiş mozzarella, karamelize soğan, ev sosu, susamlı brioche." },
+      { name: "Karamelize Soğan", emoji: "🧅", image: IMG.onionBurger, ingredients: "Dana köfte, balzamik ile karamelize soğan, cheddar, roka, brioche ekmek." },
+      { name: "Koyu Special Burger (Mozzarella)", emoji: "🌟", image: IMG.specialBurger, ingredients: "Çift kat dana köfte, eritilmiş mozzarella, karamelize soğan, ev sosu, susamlı brioche." },
       { name: "Chili Burger", emoji: "🌶️", image: IMG.chiliBurger, ingredients: "Dana köfte, jalapeño, cheddar, acı chili sos, marul, domates, brioche ekmek." },
     ],
   },
@@ -88,7 +109,7 @@ const MENU: Category[] = [
     items: [
       { name: "Kıytık Köfte (Şiş Köfte, Yoğurt, Sos, Güveçte)", emoji: "🍢", image: IMG.kofteGuvec, ingredients: "Şiş köfte, süzme yoğurt, tereyağlı domates sos, pide parçaları; güveçte servis." },
       { name: "Izgara Köfte (Standart, Biber, Domates, Patates)", emoji: "🥩", image: IMG.kofte, ingredients: "El yoğrulmuş dana köfte, közlenmiş biber-domates, kızarmış patates dilimleri." },
-      { name: "Kaşarlı Köfte (Standart, Biber, Domates, Patates Tabak)", emoji: "🧀", image: IMG.kofte, ingredients: "Dana köfte, eritilmiş kaşar peyniri, közlenmiş biber-domates, patates tabağı." },
+      { name: "Kaşarlı Köfte (Standart, Biber, Domates, Patates Tabak)", emoji: "🧀", image: IMG.kasarKofte, ingredients: "Dana köfte, eritilmiş kaşar peyniri, közlenmiş biber-domates, patates tabağı." },
       { name: "Koyu Special (Beğendili, Güveçte, Kibrit)", emoji: "🌟", image: IMG.kofteGuvec, ingredients: "Dana köfte, közde patlıcan beğendi, kibrit patates; güveçte fırınlanır." },
       { name: "Rodop (Standart Patates)", emoji: "🥔", image: IMG.kofte, ingredients: "Rodop usulü baharatlı köfte, ev kızartması patatesle servis." },
       { name: "Enginarlı Köfte (Kaşarlı yerine enginar)", emoji: "🍃", image: IMG.kofte, ingredients: "Dana köfte, zeytinyağında enginar, közlenmiş biber-domates." },
@@ -100,13 +121,26 @@ const MENU: Category[] = [
     emoji: "🍗",
     items: [
       { name: "Tavuk Şiş", emoji: "🍢", image: IMG.tavukSis, ingredients: "Marine tavuk göğsü şiş, közlenmiş biber-domates, pilav veya patates eşliğinde." },
-      { name: "Tavuk Pirzola", emoji: "🍗", image: IMG.tavukSis, ingredients: "Kekikli marine tavuk pirzola, ızgara sebze ve limon." },
+      { name: "Tavuk Pirzola", emoji: "🍗", image: IMG.tavukPirzola, ingredients: "Kekikli marine tavuk pirzola, ızgara sebze ve limon." },
       { name: "Tavuk Kanat", emoji: "🍖", image: IMG.tavukKanat, ingredients: "Baharatlı marine tavuk kanat, ızgara; yanında sos ve limon." },
       { name: "Şnitzel", emoji: "🍴", image: IMG.snitzel, ingredients: "Galeta unu kaplı çıtır tavuk şnitzel, patates kızartması ve limon." },
-      { name: "Köri Soslu", emoji: "🥘", image: IMG.tavukSis, ingredients: "Hindistan cevizli köri sos içinde tavuk parçaları, pilav ile." },
-      { name: "Kekikli Tavuk", emoji: "🌿", image: IMG.tavukSis, ingredients: "Taze kekik, sarımsak ve zeytinyağında marine tavuk; ızgara." },
-      { name: "Acı Soslu", emoji: "🌶️", image: IMG.tavukKanat, ingredients: "Çıtır tavuk parçaları, ev yapımı acı buffalo sos." },
-      { name: "Koyu Special Tavuk (Kremalı Mantarlı)", emoji: "🌟", image: IMG.tavukSis, ingredients: "Tavuk göğsü, kremalı mantar sos, parmesan; fırında." },
+      { name: "Köri Soslu", emoji: "🥘", image: IMG.tavukKori, ingredients: "Hindistan cevizli köri sos içinde tavuk parçaları, pilav ile." },
+      { name: "Kekikli Tavuk", emoji: "🌿", image: IMG.tavukPirzola, ingredients: "Taze kekik, sarımsak ve zeytinyağında marine tavuk; ızgara." },
+      { name: "Acı Soslu", emoji: "🌶️", image: IMG.tavukAci, ingredients: "Çıtır tavuk parçaları, ev yapımı acı buffalo sos." },
+      { name: "Koyu Special Tavuk (Kremalı Mantarlı)", emoji: "🌟", image: IMG.tavukKori, ingredients: "Tavuk göğsü, kremalı mantar sos, parmesan; fırında." },
+    ],
+  },
+  {
+    id: "balik",
+    label: "Balıklar",
+    emoji: "🐟",
+    items: [
+      { name: "Levrek", emoji: "🐟", image: IMG.levrek, ingredients: "Taze levrek, zeytinyağı, limon, kekik; ızgarada. Yanında mevsim salatası." },
+      { name: "Çupra", emoji: "🐠", image: IMG.cupra, ingredients: "Taze çupra, deniz tuzu, limon, taze otlar; ızgarada. Yanında roka." },
+      { name: "Sardalya", emoji: "🐟", image: IMG.sardalya, ingredients: "Taze sardalya, kaya tuzu, limon; ızgarada. Soğan piyazı ile." },
+      { name: "Somon", emoji: "🍣", image: IMG.somon, ingredients: "Somon fileto, tereyağı-limon sos, ızgara sebze eşliğinde." },
+      { name: "Karides", emoji: "🍤", image: IMG.karides, ingredients: "Iri karides, sarımsak, tereyağı, taze maydanoz; güveçte." },
+      { name: "Kalamar", emoji: "🦑", image: IMG.kalamar, ingredients: "Çıtır kalamar halkaları, tartar sos, limon." },
     ],
   },
   {
@@ -129,11 +163,11 @@ const MENU: Category[] = [
     emoji: "🍕",
     items: [
       { name: "Karışık Pizza", emoji: "🍕", image: IMG.pizza, ingredients: "Domates sos, mozzarella, sucuk, sosis, mantar, biber, zeytin." },
-      { name: "Sucuklu Pizza", emoji: "🌭", image: IMG.pizza, ingredients: "Domates sos, mozzarella, dilim sucuk, kekik." },
+      { name: "Sucuklu Pizza", emoji: "🌭", image: IMG.pizzaSucuk, ingredients: "Domates sos, mozzarella, dilim sucuk, kekik." },
       { name: "Margarita", emoji: "🍅", image: IMG.margarita, ingredients: "Domates sos, fior di latte mozzarella, taze fesleğen, zeytinyağı." },
       { name: "Mantarlı Pizza", emoji: "🍄", image: IMG.pizzaMantar, ingredients: "Domates sos, mozzarella, taze mantar, kekik." },
-      { name: "Ton Balıklı Pizza", emoji: "🐟", image: IMG.pizza, ingredients: "Domates sos, mozzarella, ton balığı, soğan, zeytin." },
-      { name: "Tavuklu Pizza", emoji: "🍗", image: IMG.pizza, ingredients: "Domates sos, mozzarella, marine tavuk, mantar, mısır." },
+      { name: "Ton Balıklı Pizza", emoji: "🐟", image: IMG.pizzaTuna, ingredients: "Domates sos, mozzarella, ton balığı, soğan, zeytin." },
+      { name: "Tavuklu Pizza", emoji: "🍗", image: IMG.pizzaTavuk, ingredients: "Domates sos, mozzarella, marine tavuk, mantar, mısır." },
     ],
   },
   {
@@ -143,7 +177,7 @@ const MENU: Category[] = [
     items: [
       { name: "Peynirli Gözleme", emoji: "🧀", image: IMG.gozleme, ingredients: "El açması yufka, beyaz peynir, maydanoz; sac üstünde." },
       { name: "Kaşarlı Gözleme", emoji: "🧀", image: IMG.gozleme, ingredients: "El açması yufka, eritilmiş kaşar peyniri." },
-      { name: "Patatesli Gözleme", emoji: "🥔", image: IMG.gozleme, ingredients: "El açması yufka, baharatlı patates, soğan." },
+      { name: "Patatesli Gözleme", emoji: "🥔", image: IMG.gozlemePatates, ingredients: "El açması yufka, baharatlı patates, soğan." },
       { name: "Otlu Peynirli Gözleme", emoji: "🌿", image: IMG.gozleme, ingredients: "El açması yufka, beyaz peynir, mevsim otları (ısırgan, maydanoz, dereotu)." },
     ],
   },
@@ -153,8 +187,8 @@ const MENU: Category[] = [
     emoji: "🥪",
     items: [
       { name: "Kaşarlı Tost", emoji: "🧀", image: IMG.tost, ingredients: "Tost ekmeği, kaşar peyniri, tereyağı." },
-      { name: "Karışık Tost", emoji: "🥪", image: IMG.tost, ingredients: "Tost ekmeği, kaşar peyniri, sucuk, tereyağı." },
-      { name: "Sucuklu Tost", emoji: "🌭", image: IMG.tost, ingredients: "Tost ekmeği, dilim sucuk, kaşar peyniri." },
+      { name: "Karışık Tost", emoji: "🥪", image: IMG.tostSucuk, ingredients: "Tost ekmeği, kaşar peyniri, sucuk, tereyağı." },
+      { name: "Sucuklu Tost", emoji: "🌭", image: IMG.tostSucuk, ingredients: "Tost ekmeği, dilim sucuk, kaşar peyniri." },
     ],
   },
   {
@@ -164,11 +198,11 @@ const MENU: Category[] = [
     items: [
       { name: "Mevsim Salatası", emoji: "🥬", image: IMG.salata, ingredients: "Marul, domates, salatalık, biber, soğan, zeytinyağı-limon sos." },
       { name: "Roka Salatası", emoji: "🍃", image: IMG.roka, ingredients: "Roka, cherry domates, parmesan, ceviz, balzamik glaze." },
-      { name: "İstanbul Salatası", emoji: "🏙️", image: IMG.salata, ingredients: "Marul, közlenmiş biber, beyaz peynir, zeytin, nar ekşili sos." },
-      { name: "Kinoa Salata", emoji: "🥑", image: IMG.salata, ingredients: "Kinoa, avokado, nar, maydanoz, limon-zeytinyağı sos." },
-      { name: "Beluga", emoji: "🖤", image: IMG.salata, ingredients: "Beluga mercimek, közlenmiş biber, taze otlar, hardallı vinegret." },
+      { name: "İstanbul Salatası", emoji: "🏙️", image: IMG.istanbul, ingredients: "Marul, közlenmiş biber, beyaz peynir, zeytin, nar ekşili sos." },
+      { name: "Kinoa Salata", emoji: "🥑", image: IMG.kinoa, ingredients: "Kinoa, avokado, nar, maydanoz, limon-zeytinyağı sos." },
+      { name: "Beluga", emoji: "🖤", image: IMG.beluga, ingredients: "Beluga mercimek, közlenmiş biber, taze otlar, hardallı vinegret." },
       { name: "Sezar Salata", emoji: "🥗", image: IMG.sezar, ingredients: "Marul, kruton, parmesan, sezar sos." },
-      { name: "Çıtır Tavuklu Salata", emoji: "🍗", image: IMG.sezar, ingredients: "Karışık yeşillik, çıtır tavuk, parmesan, kruton, sezar sos." },
+      { name: "Çıtır Tavuklu Salata", emoji: "🍗", image: IMG.citir, ingredients: "Karışık yeşillik, çıtır tavuk, parmesan, kruton, sezar sos." },
     ],
   },
   {
@@ -527,8 +561,19 @@ function OceanWaves() {
 function Menu() {
   const [active, setActive] = useState<string>(MENU[0].id);
   const [openDish, setOpenDish] = useState<Dish | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const cat = MENU.find((c) => c.id === active)!;
   const showDetails = !CATEGORIES_WITHOUT_DETAILS.has(cat.id);
+
+  const selectCategory = (id: string) => {
+    setActive(id);
+    requestAnimationFrame(() => {
+      const el = gridRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({ top, behavior: "smooth" });
+    });
+  };
 
   useEffect(() => {
     if (!openDish) return;
@@ -564,7 +609,7 @@ function Menu() {
             return (
               <button
                 key={c.id}
-                onClick={() => setActive(c.id)}
+                onClick={() => selectCategory(c.id)}
                 className={`group relative inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isActive
                     ? "border-navy bg-navy text-background"
@@ -580,10 +625,11 @@ function Menu() {
 
         <motion.div
           key={active}
+          ref={gridRef}
           initial="hidden"
           animate="show"
           variants={{ show: { transition: { staggerChildren: 0.07 } } }}
-          className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-12 scroll-mt-24 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         >
           {cat.items.map((d, i) => {
             const clickable = showDetails;
