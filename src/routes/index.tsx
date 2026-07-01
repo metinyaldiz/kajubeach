@@ -561,8 +561,19 @@ function OceanWaves() {
 function Menu() {
   const [active, setActive] = useState<string>(MENU[0].id);
   const [openDish, setOpenDish] = useState<Dish | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const cat = MENU.find((c) => c.id === active)!;
   const showDetails = !CATEGORIES_WITHOUT_DETAILS.has(cat.id);
+
+  const selectCategory = (id: string) => {
+    setActive(id);
+    requestAnimationFrame(() => {
+      const el = gridRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({ top, behavior: "smooth" });
+    });
+  };
 
   useEffect(() => {
     if (!openDish) return;
@@ -598,7 +609,7 @@ function Menu() {
             return (
               <button
                 key={c.id}
-                onClick={() => setActive(c.id)}
+                onClick={() => selectCategory(c.id)}
                 className={`group relative inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isActive
                     ? "border-navy bg-navy text-background"
@@ -614,10 +625,11 @@ function Menu() {
 
         <motion.div
           key={active}
+          ref={gridRef}
           initial="hidden"
           animate="show"
           variants={{ show: { transition: { staggerChildren: 0.07 } } }}
-          className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-12 scroll-mt-24 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         >
           {cat.items.map((d, i) => {
             const clickable = showDetails;
