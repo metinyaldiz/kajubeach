@@ -701,6 +701,9 @@ function Menu() {
           <p className="mt-4 text-foreground/70">
             Akdeniz ve Türk mutfağı; sade, sabırlı, el emeği. Sabah teknelerinden gelenle ve odun fırınından çıkanla kurulan bir sofra.
           </p>
+          <p className="mt-3 text-xs uppercase tracking-widest text-foreground/50">
+            * Ürün görselleri temsilidir.
+          </p>
         </motion.div>
 
         <div className="mt-12 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
