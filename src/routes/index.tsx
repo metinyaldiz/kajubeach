@@ -807,15 +807,29 @@ function Menu() {
                 />
               )}
               <div className="p-7 sm:p-9">
-                <span className="text-3xl">{openDish.emoji}</span>
-                <h3 className="mt-2 font-display text-2xl sm:text-3xl text-navy">
-                  {openDish.name}
-                </h3>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="text-3xl">{openDish.emoji}</span>
+                    <h3 className="mt-2 font-display text-2xl sm:text-3xl text-navy">
+                      {openDish.name}
+                    </h3>
+                  </div>
+                  {typeof openDish.price === "number" && (
+                    <span className="font-display text-2xl font-semibold text-coral">
+                      ₺{openDish.price}
+                    </span>
+                  )}
+                </div>
                 <div className="mt-5">
                   <span className="eyebrow">İçindekiler</span>
                   <p className="mt-3 text-foreground/80 leading-relaxed">
                     {openDish.ingredients ?? "Detaylar yakında."}
                   </p>
+                  {openDish.image && (
+                    <p className="mt-4 text-xs uppercase tracking-widest text-foreground/50">
+                      * Görsel temsilidir.
+                    </p>
+                  )}
                 </div>
               </div>
             </motion.div>
