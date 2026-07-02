@@ -25,10 +25,20 @@ export const Route = createFileRoute("/")({
 
 /* ------------------------------ data ------------------------------ */
 
-type Dish = { name: string; emoji: string; image?: string; ingredients?: string };
+type Dish = { name: string; emoji: string; image?: string; ingredients?: string; price?: number };
 type Category = { id: string; label: string; emoji: string; items: Dish[]; hideDetails?: boolean };
 
-const CATEGORIES_WITHOUT_DETAILS = new Set(["sicak-icecek", "soguk-icecek", "snacks", "sarap-raki"]);
+const CATEGORIES_WITHOUT_DETAILS = new Set([
+  "kahve",
+  "soguk-kahve",
+  "frozen",
+  "icecek",
+  "cay",
+  "tatli",
+  "bira",
+  "atistirmalik",
+  "sarap-raki",
+]);
 
 const IMG = {
   burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&q=70&auto=format&fit=crop",
