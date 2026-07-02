@@ -745,7 +745,7 @@ function Menu() {
                 {...(clickable
                   ? { type: "button", onClick: () => setOpenDish(d) }
                   : {})}
-                className={`group relative overflow-hidden rounded-2xl border border-border bg-card p-6 text-left shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+                className={`group relative overflow-hidden rounded-2xl border border-border bg-card p-6 pr-24 text-left shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
                   clickable ? "cursor-pointer w-full" : ""
                 }`}
               >
@@ -763,6 +763,11 @@ function Menu() {
                     )}
                   </div>
                 </div>
+                {typeof d.price === "number" && (
+                  <span className="pointer-events-none absolute bottom-4 right-5 font-display text-lg font-semibold text-coral">
+                    ₺{d.price}
+                  </span>
+                )}
               </Wrapper>
             );
           })}
