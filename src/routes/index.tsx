@@ -298,8 +298,8 @@ const MENU: Category[] = [
       { name: "Roka", emoji: "🍃", image: IMG.roka, ingredients: "Roka, cherry domates, parmesan, ceviz, balzamik glaze.", price: 325 },
       { name: "İstanbul", emoji: "🏙️", image: IMG.istanbul, ingredients: "Marul, közlenmiş biber, beyaz peynir, zeytin, nar ekşili sos.", price: 350 },
       { name: "Gavurdağı", emoji: "🌶️", image: IMG.salata, ingredients: "İnce doğranmış domates, biber, soğan, ceviz, nar ekşisi.", price: 400 },
-      { name: "Kinoa", emoji: "🥑", image: IMG.kinoa, ingredients: "Kinoa, avokado, nar, maydanoz, limon-zeytinyağı sos.", price: 400 },
-      { name: "Bellugia", emoji: "🖤", image: IMG.beluga, ingredients: "Beluga mercimek, közlenmiş biber, taze otlar, hardallı vinegret.", price: 400 },
+      { name: "Kinoa", emoji: "🌾", image: IMG.kinoa, ingredients: "Kinoa, avokado, nar, maydanoz, limon-zeytinyağı sos.", price: 400 },
+      { name: "Bellugia", emoji: "🫘", image: IMG.beluga, ingredients: "Beluga mercimek, közlenmiş biber, taze otlar, hardallı vinegret.", price: 400 },
       { name: "Sezar", emoji: "🥗", image: IMG.sezar, ingredients: "Marul, kruton, parmesan, sezar sos.", price: 450 },
       { name: "Çıtır Tavuklu", emoji: "🍗", image: IMG.citir, ingredients: "Karışık yeşillik, çıtır tavuk, parmesan, kruton, sezar sos.", price: 450 },
       { name: "Ton Balıklı", emoji: "🐟", image: IMG.salata, ingredients: "Marul, ton balığı, mısır, zeytin, soğan, limon-zeytinyağı sos.", price: 450 },
@@ -765,7 +765,7 @@ function Menu() {
                 </div>
                 {typeof d.price === "number" && (
                   <span className="pointer-events-none absolute bottom-4 right-5 font-display text-lg font-semibold text-coral">
-                    ₺{d.price}
+                    {d.price}
                   </span>
                 )}
               </Wrapper>
@@ -816,7 +816,7 @@ function Menu() {
                   </div>
                   {typeof openDish.price === "number" && (
                     <span className="font-display text-2xl font-semibold text-coral">
-                      ₺{openDish.price}
+                      {openDish.price}
                     </span>
                   )}
                 </div>
