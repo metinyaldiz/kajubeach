@@ -310,7 +310,7 @@ const MENU: Category[] = [
     label: "Köfteler",
     emoji: "🥩",
     items: [
-      { name: "Izgara Köfte", emoji: "🥩", image: IMG.kofte, ingredients: "El yoğrulmuş dana köfte, közlenmiş biber-domates, kızarmış patates.", price: 550 },
+      { name: "Izgara Köfte", emoji: "🥩", image: IMG.kofte, ingredients: "El yoğrulmuş dana köfte, közlenmiş biber-domates, patates salatası.", price: 550 },
       { name: "Kayık Köfte", emoji: "🍢", image: IMG.kofteGuvec, ingredients: "Şiş köfte, süzme yoğurt, tereyağlı domates sos, pide parçaları; güveçte.", price: 550 },
       { name: "Rodop Köfte", emoji: "🥔", image: IMG.kofte, ingredients: "Rodop usulü baharatlı köfte, ev kızartması patatesle servis.", price: 550 },
       { name: "Kaşarlı Köfte", emoji: "🧀", image: IMG.kasarKofte, ingredients: "Dana köfte, eritilmiş kaşar peyniri, közlenmiş biber-domates, patates.", price: 600 },
