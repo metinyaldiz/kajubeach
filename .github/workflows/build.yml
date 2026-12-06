@@ -198,9 +198,17 @@ jobs:
               except Exception as exc:
                   print("SOURCE_ERROR", source_name, repr(exc))
           try:
-              vidrift_headers = {**HEADERS, "Referer": BASE + "/watch/tv", "Origin": BASE, "x-embed-parent": "https://vidbox.wtf"}
+              vidrift_url = "https://embed.vidrift.net/embed/tv/156484/1/1?autoplay=true"
+              vidrift_cookies = http.cookiejar.CookieJar()
+              vidrift_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(vidrift_cookies))
+              vidrift_page_headers = {**HEADERS, "Referer": BASE + "/watch/tv"}
+              with vidrift_opener.open(urllib.request.Request(vidrift_url, headers=vidrift_page_headers), timeout=25) as response:
+                  vidrift_html = response.read().decode("utf-8", "replace")
+                  print("VIDRIFT_PAGE_META", [(term, [vidrift_html[max(0,m.start()-120):m.start()+350] for m in list(re.finditer(term, vidrift_html, re.I))[:2]]) for term in ("embedMeta", "playbackToken", "parent", "tmdbId")])
+              print("VIDRIFT_COOKIES", [(cookie.name, cookie.value[:80]) for cookie in vidrift_cookies])
+              vidrift_headers = {**HEADERS, "Referer": vidrift_url, "Origin": "https://embed.vidrift.net", "x-embed-parent": "https://vidbox.wtf"}
               boot_url = "https://embed.vidrift.net/api/boot/tv/156484/1/1"
-              with urllib.request.urlopen(urllib.request.Request(boot_url, headers=vidrift_headers), timeout=25) as response:
+              with vidrift_opener.open(urllib.request.Request(boot_url, headers=vidrift_headers), timeout=25) as response:
                   boot_body = response.read().decode("utf-8", "replace")
                   print("VIDRIFT_BOOT", response.status, response.url, boot_body[:5000])
                   try:
@@ -208,7 +216,7 @@ jobs:
                       token = (boot_data.get("meta") or {}).get("playbackToken")
                       if token:
                           source_url = "https://embed.vidrift.net/api/source/tv/156484/1/1?token=" + urllib.parse.quote(token) + "&provider=orion&parent=vidbox.wtf&nofallback=1"
-                          with urllib.request.urlopen(urllib.request.Request(source_url, headers=vidrift_headers), timeout=25) as response:
+                          with vidrift_opener.open(urllib.request.Request(source_url, headers=vidrift_headers), timeout=25) as response:
                               print("VIDRIFT_SOURCE", response.status, response.url, response.read().decode("utf-8", "replace")[:5000])
                   except Exception as exc:
                       print("VIDRIFT_JSON_ERROR", repr(exc))
@@ -222,6 +230,8 @@ jobs:
               try:
                   script_body, _ = get(script_url)
                   print("PLAYER_SCRIPT", source_name, script_url, "BYTES", len(script_body))
+                  if source_name == "Vidfast":
+                      print("VIDFAST_PAGE_SCRIPT", script_body[:8500])
                   for marker in ("/api/", "api/", "boot", "source", "playlist", "m3u8", "fetch("):
                       matches = list(re.finditer(re.escape(marker), script_body, re.I))
                       for match in matches[:6]:
