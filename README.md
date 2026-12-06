@@ -1,20 +1,27 @@
 # VidBox CloudStream
 
-CloudStream provider source for the TV catalogue at https://vidbox.wtf.
+CloudStream 3 provider project for the TV catalogue at https://vidbox.wtf.
+
+## Install
+
+Add this repository URL in CloudStream:
+
+`https://raw.githubusercontent.com/metinyaldiz/kajubeach/builds/repo.json`
+
+The `builds` branch is populated by GitHub Actions with the compiled `.cs3` plugin and `plugins.json` index.
 
 ## Build
 
-Requires JDK 17, Android SDK 35 and Gradle 8.9.
+This project follows the official CloudStream plugin template toolchain:
+- JDK 11 for Gradle / the legacy CloudStream Gradle plugin
+- Android SDK platform 30 and build-tools 30.0.3
+- Gradle 7.4.2
+- Android Gradle Plugin 7.0.4 and Kotlin Gradle Plugin 1.7.10
 
-```bash
-gradle make
-```
+GitHub Actions builds the plugin, creates the repository index, uploads a build artifact, and publishes the repository files to the `builds` branch.
 
-GitHub Actions builds the `.cs3` plugin on pushes to `main`. The generated artifact is available from the Actions run.
+## Compatibility and verification
 
-## Current limitations
+The project uses the official CloudStream plugin Gradle plugin, the `@CloudstreamPlugin` entry-point annotation, and `Plugin.registerMainAPI` registration pattern from the CloudStream plugin template.
 
-The provider reads catalogue/detail data from server-rendered HTML and serialized page data. Playback resolution depends on VidBox exposing a supported iframe or source in its watch response. Live playback and a successful Gradle build have not yet been independently verified; do not treat this source as a confirmed working release.
-
-
-Build workflow updated to use the current Android SDK setup action.
+A successful compilation verifies packaging/API compatibility, but does not by itself prove that VidBox's live catalogue or playback endpoints are stable. Those require live-site tests in CloudStream.
