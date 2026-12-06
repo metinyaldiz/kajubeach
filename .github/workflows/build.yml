@@ -113,12 +113,15 @@ jobs:
               with urllib.request.urlopen(req, timeout=25) as response:
                   return response.read().decode("utf-8", "replace"), response.url
 
-          html, final_url = get(BASE + "/tv/156484")
-          print("DETAIL_HTML", len(html), final_url)
           import http.cookiejar
           import json
           cookie_jar = http.cookiejar.CookieJar()
           opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
+          detail_request = urllib.request.Request(BASE + "/tv/156484", headers=HEADERS)
+          with opener.open(detail_request, timeout=25) as response:
+              html = response.read().decode("utf-8", "replace")
+              final_url = response.url
+          print("DETAIL_HTML", len(html), final_url)
           start_payload = {"type": "tv", "id": "156484", "season": 1, "episode": 1, "context": "start", "returnTo": "/tv/156484?season=1&episode=1"}
           start_request = urllib.request.Request(BASE + "/api/watch/start", data=json.dumps(start_payload).encode(), headers={**HEADERS, "Content-Type": "application/json", "Referer": BASE + "/tv/156484"}, method="POST")
           try:
@@ -135,7 +138,7 @@ jobs:
                   print("WATCH_PAGE", response.status, response.url, "BYTES", len(watch_html))
                   for match in re.finditer(r'<(?:iframe|video|source)[^>]+>', watch_html, re.I):
                       print("WATCH_MEDIA_TAG", match.group(0)[:1000])
-                  for match in re.finditer(r'(?:src|data-src)=["\\']([^"\\']+)', watch_html, re.I):
+                  for match in re.finditer(r"(?:src|data-src)=['\\"]([^'\\"]+)", watch_html, re.I):
                       candidate = match.group(1)
                       if candidate.startswith(("http", "//")):
                           print("WATCH_MEDIA_URL", candidate[:500])
@@ -148,7 +151,7 @@ jobs:
                   p = match.start()
                   print("HTML_CONTEXT", re.sub(r"\s+", " ", html[max(0,p-180):p+350])[:500])
 
-          imdb = re.search(r'"imdb_id"\\s*:\\s*"(tt[0-9]+)"', html)
+          imdb = re.search(r'"imdb_id"\s*:\s*"(tt[0-9]+)"', html)
           print("IMDB_ID", imdb.group(1) if imdb else "NOT_FOUND")
           if imdb:
               for suffix in ("", "&season=1&episode=1"):
