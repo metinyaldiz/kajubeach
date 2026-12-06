@@ -92,38 +92,56 @@ jobs:
           python - <<'PY'
           import re
           import urllib.request
+          from html.parser import HTMLParser
           from urllib.parse import urljoin
 
-          base = "https://vidbox.wtf"
-          h = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
+          BASE = "https://vidbox.wtf"
+          HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.urls = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      src = dict(attrs).get("src")
+                      if src:
+                          self.urls.append(src)
+
           def get(url):
-              req = urllib.request.Request(url, headers=h)
-              with urllib.request.urlopen(req, timeout=25) as r:
-                  return r.read().decode("utf-8", "replace"), r.url
+              req = urllib.request.Request(url, headers=HEADERS)
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  return response.read().decode("utf-8", "replace"), response.url
 
-          html, final = get(base + "/tv/156484")
-          print("DETAIL_HTML", len(html))
+          html, final_url = get(BASE + "/tv/156484")
+          print("DETAIL_HTML", len(html), final_url)
           for term in ("episodes", "seasons", "season_number", "episode_count", "episode_number", "The 8 Show"):
-              positions = [m.start() for m in re.finditer(term, html, re.I)]
-              print("HTML_TERM", term, "count", len(positions))
-              for p in positions[:3]:
-                  print(" HTML_CONTEXT", re.sub(r"\\s+", " ", html[max(0,p-220):p+420])[:650])
+              found = list(re.finditer(re.escape(term), html, re.I))
+              print("HTML_TERM", term, "count", len(found))
+              for match in found[:2]:
+                  p = match.start()
+                  print("HTML_CONTEXT", re.sub(r"\s+", " ", html[max(0,p-180):p+350])[:500])
 
-          urls = {urljoin(final, x) for x in re.findall(r"<script[^>]+src=['\\"]([^'\\"]+)", html, re.I)}
-          for u in sorted(urls):
+          parser = Scripts()
+          parser.feed(html)
+          urls = sorted({urljoin(final_url, item) for item in parser.urls})
+          print("SCRIPT_COUNT", len(urls))
+          for url in urls:
               try:
-                  js, _ = get(u)
-              except Exception as e:
-                  print("JS_ERROR", u, str(e))
+                  js, _ = get(url)
+              except Exception as exc:
+                  print("JS_ERROR", url, str(exc))
                   continue
-              endpoints = sorted(set(re.findall(r"""['"](/api/[A-Za-z0-9_./?=&{}%-]+)""", js)))
+              endpoints = sorted(set(re.findall(r"/api/[A-Za-z0-9_./?=&{}%-]+", js)))
               if endpoints:
-                  print("API_ENDPOINTS", u, endpoints[:100])
-              for term in ("/api/", "async function", "fetch(", "axios", "Ms="):
-                  starts = [m.start() for m in re.finditer(re.escape(term), js, re.I)]
-                  if starts and term in ("/api/", "Ms="):
-                      for p in starts[:12]:
-                          print(" JS_CONTEXT", u.rsplit("/",1)[-1], term, re.sub(r"\\s+", " ", js[max(0,p-180):p+520])[:700])
+                  print("API_ENDPOINTS", url, endpoints[:100])
+              for marker in ("/api/", "fetch(", "axios", "episode", "season", "player", "watch"):
+                  matches = list(re.finditer(re.escape(marker), js, re.I))
+                  if matches and marker in ("/api/", "fetch(", "player", "watch"):
+                      for match in matches[:5]:
+                          p = match.start()
+                          context = re.sub(r"\s+", " ", js[max(0,p-180):p+420])
+                          print("JS_CONTEXT", url.rsplit("/",1)[-1], marker, context[:600])
           PY
 
       - name: Build plugin and repository index
