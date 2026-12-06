@@ -197,6 +197,23 @@ jobs:
                       print("SOURCE_SCRIPTS", source_name, [urljoin(source_url, item) for item in parser.urls[:12]])
               except Exception as exc:
                   print("SOURCE_ERROR", source_name, repr(exc))
+          try:
+              vidrift_headers = {**HEADERS, "Referer": BASE + "/watch/tv", "Origin": BASE, "x-embed-parent": "https://vidbox.wtf"}
+              boot_url = "https://embed.vidrift.net/api/boot/tv/156484/1/1"
+              with urllib.request.urlopen(urllib.request.Request(boot_url, headers=vidrift_headers), timeout=25) as response:
+                  boot_body = response.read().decode("utf-8", "replace")
+                  print("VIDRIFT_BOOT", response.status, response.url, boot_body[:5000])
+                  try:
+                      boot_data = json.loads(boot_body)
+                      token = (boot_data.get("meta") or {}).get("playbackToken")
+                      if token:
+                          source_url = "https://embed.vidrift.net/api/source/tv/156484/1/1?token=" + urllib.parse.quote(token) + "&provider=orion&parent=vidbox.wtf&nofallback=1"
+                          with urllib.request.urlopen(urllib.request.Request(source_url, headers=vidrift_headers), timeout=25) as response:
+                              print("VIDRIFT_SOURCE", response.status, response.url, response.read().decode("utf-8", "replace")[:5000])
+                  except Exception as exc:
+                      print("VIDRIFT_JSON_ERROR", repr(exc))
+          except Exception as exc:
+              print("VIDRIFT_BOOT_ERROR", repr(exc))
           script_probes = [
               ("Vidrift", "https://embed.vidrift.net/p-da0c1cc191.js"),
               ("Vidfast", "https://vidfast.vc/_next/static/chunks/app/tv/%5Bid%5D/%5Bseason%5D/%5Bepisode%5D/page-538854b59d806117.js"),
