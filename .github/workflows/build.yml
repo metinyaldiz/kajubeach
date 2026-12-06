@@ -175,6 +175,28 @@ jobs:
                               print("PLAYER_PAGE_ERROR", repr(exc))
           except Exception as exc:
               print("HDMOVIES_TEST_ERROR", repr(exc))
+          sources = [
+              ("Vidy", "https://www.vidy.st/tv/156484/1/1?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true"),
+              ("Vidrift", "https://embed.vidrift.net/embed/tv/156484/1/1?autoplay=true"),
+              ("Vidlink", "https://vidlink.pro/tv/156484/1/1?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true"),
+              ("Vidfast", "https://vidfast.vc/tv/156484/1/1?autoplay=true"),
+              ("Nxsha", "https://nxsha.space/embed/tv/156484/1/1?lang=en&autoplay=true&sub=en"),
+          ]
+          for source_name, source_url in sources:
+              try:
+                  request = urllib.request.Request(source_url, headers={**HEADERS, "Referer": BASE + "/watch/tv"})
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      source_html = response.read().decode("utf-8", "replace")
+                      print("SOURCE_TEST", source_name, response.status, response.url, "BYTES", len(source_html), "TYPE", response.headers.get("Content-Type"))
+                      for media_match in re.finditer(r'<(?:iframe|video|source)[^>]+>', source_html, re.I):
+                          print("SOURCE_MEDIA_TAG", source_name, media_match.group(0)[:900])
+                      for media_match in re.finditer("https?[^ ]+\\\\.(?:m3u8|mp4)[^ ]*", source_html, re.I):
+                          print("SOURCE_MEDIA_URL", source_name, media_match.group(0)[:900])
+                      parser = Scripts()
+                      parser.feed(source_html)
+                      print("SOURCE_SCRIPTS", source_name, [urljoin(source_url, item) for item in parser.urls[:12]])
+              except Exception as exc:
+                  print("SOURCE_ERROR", source_name, repr(exc))
           if 'watch_html' in locals():
               watch_parser = Scripts()
               watch_parser.feed(watch_html)
