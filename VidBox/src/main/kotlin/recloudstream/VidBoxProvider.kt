@@ -15,8 +15,11 @@ import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.toNewSearchResponseList
-import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.loadExtractor
+import com.lagradost.cloudstream3.utils.newExtractorLink
+import org.json.JSONObject
 import org.jsoup.nodes.Document
 import java.net.URLEncoder
 
@@ -27,6 +30,8 @@ class VidBoxProvider : MainAPI() {
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.TvSeries)
 
+    private val tmdbApiKey = "ef311eb0b9b07b9c73e9fb0a732cc150"
+    private val vidriftBase = "https://embed.vidrift.net"
     private val headers = mapOf(
         "User-Agent" to "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
         "Accept-Language" to "en-US,en;q=0.9"
@@ -57,32 +62,47 @@ class VidBoxProvider : MainAPI() {
             ?: return null
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
-        val scripts = doc.select("script").joinToString("\n") { it.data().ifBlank { it.html() } }
-        val seasons = Regex("(?i)season_number\\s*[:=]\\s*(\\d+)").findAll(scripts)
-            .mapNotNull { it.groupValues[1].toIntOrNull() }.distinct().toList().ifEmpty { listOf(1) }
+
         val episodes = mutableListOf<com.lagradost.cloudstream3.Episode>()
-        val countMatches = Regex("(?s)season_number\\s*[:=]\\s*(\\d+).{0,500}?episode_count\\s*[:=]\\s*(\\d+)")
-        for (match in countMatches.findAll(scripts)) {
-            val season = match.groupValues[1].toIntOrNull() ?: continue
-            val count = match.groupValues[2].toIntOrNull()?.coerceIn(0, 100) ?: continue
-            for (ep in 1..count) episodes.add(newEpisode("$mainUrl/tv/$id?season=$season&episode=$ep") {
-                name = "Episode $ep"
-                this.season = season
-                episode = ep
-            })
-        }
-        if (episodes.isEmpty()) {
-            val maxSeason = seasons.maxOrNull() ?: 1
-            for (season in 1..maxSeason) {
-                val number = Regex("(?i)S$season\\s*E(\\d+)").findAll(doc.text())
-                    .mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull() ?: 0
-                for (ep in 1..number) episodes.add(newEpisode("$mainUrl/tv/$id?season=$season&episode=$ep") {
-                    name = "Episode $ep"
-                    this.season = season
-                    episode = ep
-                })
+        val details = runCatching {
+            JSONObject(app.get(
+                "https://api.themoviedb.org/3/tv/$id?language=en-US&api_key=$tmdbApiKey",
+                headers = headers
+            ).text)
+        }.getOrNull()
+        val seasons = details?.optJSONArray("seasons")
+        if (seasons != null) {
+            for (index in 0 until seasons.length()) {
+                val seasonInfo = seasons.optJSONObject(index) ?: continue
+                val season = seasonInfo.optInt("season_number", 0)
+                if (season <= 0) continue
+                val seasonJson = runCatching {
+                    JSONObject(app.get(
+                        "https://api.themoviedb.org/3/tv/$id/season/$season?language=en-US&api_key=$tmdbApiKey",
+                        headers = headers
+                    ).text)
+                }.getOrNull() ?: continue
+                val seasonEpisodes = seasonJson.optJSONArray("episodes") ?: continue
+                for (episodeIndex in 0 until seasonEpisodes.length()) {
+                    val episodeInfo = seasonEpisodes.optJSONObject(episodeIndex) ?: continue
+                    val episode = episodeInfo.optInt("episode_number", 0)
+                    if (episode <= 0) continue
+                    val episodeName = episodeInfo.optString("name").ifBlank { "Episode $episode" }
+                    val stillPath = episodeInfo.optString("still_path").takeIf {
+                        it.isNotBlank() && it != "null"
+                    }
+                    val overview = episodeInfo.optString("overview").takeIf { it.isNotBlank() }
+                    episodes.add(newEpisode("$mainUrl/tv/$id?season=$season&episode=$episode") {
+                        name = episodeName
+                        this.season = season
+                        this.episode = episode
+                        this.description = overview
+                        this.posterUrl = stillPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                    })
+                }
             }
         }
+
         return newTvSeriesLoadResponse(title, "$mainUrl/tv/$id", TvType.TvSeries, episodes) {
             posterUrl = poster
             this.plot = plot
@@ -93,41 +113,116 @@ class VidBoxProvider : MainAPI() {
         data: String,
         isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
+        callback: (com.lagradost.cloudstream3.utils.ExtractorLink) -> Unit
     ): Boolean {
         val id = idRegex.find(data)?.groupValues?.getOrNull(1) ?: return false
         val season = Regex("[?&]season=(\\d+)").find(data)?.groupValues?.getOrNull(1) ?: "1"
         val episode = Regex("[?&]episode=(\\d+)").find(data)?.groupValues?.getOrNull(1) ?: "1"
-        val returnTo = URLEncoder.encode("/tv/$id?season=$season&episode=$episode", "UTF-8")
-        val watch = "$mainUrl/watch/tv"
-        val response = runCatching {
-            app.get(watch, headers = headers + mapOf(
-                "Referer" to "$mainUrl/tv/$id",
-                "Cookie" to "vidbox-watch-return-to=$returnTo"
-            ))
-        }.getOrNull() ?: return false
-        val doc = response.document
-        val candidates = linkedSetOf<String>()
-        for (element in doc.select("iframe[src], iframe[data-src], video[src], source[src], [data-embed-url]")) {
-            val raw = listOf("src", "data-src", "data-embed-url").map { element.attr(it) }
-                .firstOrNull { it.isNotBlank() } ?: continue
-            val candidate = when {
-                raw.startsWith("//") -> "https:$raw"
-                raw.startsWith("/") -> "$mainUrl$raw"
-                else -> raw
-            }
-            if (candidate.startsWith("http") && !candidate.startsWith(mainUrl)) candidates.add(candidate)
-        }
+        val embedUrl = "$vidriftBase/embed/tv/$id/$season/$episode?autoplay=true"
+        val playerHeaders = headers + mapOf(
+            "Referer" to embedUrl,
+            "Origin" to vidriftBase
+        )
         var found = false
-        candidates.forEach { candidate ->
-            runCatching {
-                loadExtractor(candidate, subtitleCallback) {
-                    found = true
-                    callback(it)
+
+        val embedHtml = runCatching {
+            app.get(embedUrl, headers = headers + mapOf("Referer" to "$mainUrl/watch/tv")).text
+        }.getOrNull()
+
+        val embedJson = embedHtml?.let { extractJsonObject(it, "var embedMeta") }
+        val meta = embedJson?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val streams = meta?.optJSONArray("orionStreams")
+        if (streams != null) {
+            for (index in 0 until streams.length()) {
+                val stream = streams.optJSONObject(index) ?: continue
+                val streamUrl = stream.optString("url").takeIf { it.startsWith("http") }
+                    ?: stream.optString("proxyUrl").takeIf { it.startsWith("http") }
+                    ?: continue
+                val provider = stream.optString("provider").ifBlank { "Vidrift" }
+                val label = stream.optString("name").ifBlank { provider }
+                val streamType = stream.optString("type").lowercase()
+                val linkType = if (streamType == "mp4") ExtractorLinkType.VIDEO else ExtractorLinkType.M3U8
+
+                callback(newExtractorLink(name, "$name - $label", streamUrl, linkType) {
+                    referer = embedUrl
+                    quality = Qualities.Unknown.value
+                    headers = playerHeaders
+                })
+                found = true
+
+                val subtitlePath = stream.optString("subtitleListUrl")
+                if (subtitlePath.isNotBlank() && subtitlePath != "null") {
+                    val subtitleUrl = if (subtitlePath.startsWith("http")) {
+                        subtitlePath
+                    } else {
+                        "$vidriftBase$subtitlePath"
+                    }
+                    runCatching {
+                        val tracks = JSONObject(app.get(subtitleUrl, headers = playerHeaders).text)
+                            .optJSONArray("tracks")
+                        if (tracks != null) {
+                            for (trackIndex in 0 until tracks.length()) {
+                                val track = tracks.optJSONObject(trackIndex) ?: continue
+                                val trackUrl = track.optString("url")
+                                if (!trackUrl.startsWith("http")) continue
+                                val language = track.optString("label")
+                                    .ifBlank { track.optString("lang").ifBlank { "Unknown" } }
+                                subtitleCallback(SubtitleFile(language, trackUrl))
+                            }
+                        }
+                    }
                 }
             }
         }
+
+        if (!found) {
+            val fallbacks = listOf(
+                "https://vidfast.vc/tv/$id/$season/$episode?autoplay=true",
+                "https://vidlink.pro/tv/$id/$season/$episode?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
+                "https://www.vidy.st/tv/$id/$season/$episode?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true",
+                "https://nxsha.space/embed/tv/$id/$season/$episode?lang=en&autoplay=true&sub=en"
+            )
+            fallbacks.forEach { fallback ->
+                runCatching {
+                    loadExtractor(fallback, subtitleCallback) {
+                        found = true
+                        callback(it)
+                    }
+                }
+            }
+        }
+
         return found
+    }
+
+    private fun extractJsonObject(source: String, marker: String): String? {
+        val markerIndex = source.indexOf(marker)
+        if (markerIndex < 0) return null
+        val start = source.indexOf('{', markerIndex)
+        if (start < 0) return null
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (index in start until source.length) {
+            val char = source[index]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\\\' -> escaped = true
+                    char == '"' -> inString = false
+                }
+            } else {
+                when (char) {
+                    '"' -> inString = true
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) return source.substring(start, index + 1)
+                    }
+                }
+            }
+        }
+        return null
     }
 
     private fun parseCards(doc: Document): List<SearchResponse> {
