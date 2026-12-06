@@ -13,7 +13,7 @@ import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.newEpisode
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
-import com.lagradost.cloudstream3.newTvSeriesSearchResponse
+import com.lagradost.cloudstream3.newMovieSearchResponse
 import com.lagradost.cloudstream3.toNewSearchResponseList
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -38,11 +38,11 @@ class VidBoxProvider : MainAPI() {
     )
     private val idRegex = Regex("/tv/(\\d+)", RegexOption.IGNORE_CASE)
 
-    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse? {
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val url = if (page <= 1) "$mainUrl/home" else "$mainUrl/search?type=tv&page=$page"
-        val doc = runCatching { app.get(url, headers = headers).document }.getOrNull() ?: return null
+        val doc = runCatching { app.get(url, headers = headers).document }.getOrNull() ?: return newHomePageResponse(emptyList(), false)
         val items = parseCards(doc)
-        if (items.isEmpty()) return null
+        if (items.isEmpty()) return newHomePageResponse(emptyList(), false)
         return newHomePageResponse(listOf(HomePageList("TV Shows", items, true)), false)
     }
 
@@ -242,7 +242,7 @@ class VidBoxProvider : MainAPI() {
                 listOf("src", "data-src", "data-lazy-src").map { key -> it.attr(key) }
                     .firstOrNull { value -> value.isNotBlank() && !value.startsWith("data:") }
             }
-            results[id] = newTvSeriesSearchResponse(title, "$mainUrl/tv/$id") {
+            results[id] = newMovieSearchResponse(title, "$mainUrl/tv/$id", TvType.TvSeries) {
                 posterUrl = poster
             }
         }
