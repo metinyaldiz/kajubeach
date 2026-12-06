@@ -135,6 +135,12 @@ jobs:
               endpoints = sorted(set(re.findall(r"/api/[A-Za-z0-9_./?=&{}%-]+", js)))
               if endpoints:
                   print("API_ENDPOINTS", url, endpoints[:100])
+              for marker in ("function T(e){let{props", "api/hdmovies/embed", "function K6", "K6:"):
+                  match = re.search(re.escape(marker), js, re.I)
+                  if match:
+                      p = match.start()
+                      context = re.sub(r"\s+", " ", js[max(0,p-700):p+5200])
+                      print("DEEP_PLAYER_CONTEXT", url.rsplit("/",1)[-1], marker, context[:5800])
               for marker in ("/api/watch/start", "/api/stream/", "/api/hdmovies/embed", "fetch("):
                   matches = list(re.finditer(re.escape(marker), js, re.I))
                   for match in matches[:12]:
