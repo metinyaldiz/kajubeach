@@ -86,6 +86,46 @@ jobs:
                   print(f"SCRIPT_ERROR {script_url}: {type(error).__name__}: {error}")
           PY
 
+
+      - name: Trace VidBox API and episode payloads
+        run: |
+          python - <<'PY'
+          import re
+          import urllib.request
+          from urllib.parse import urljoin
+
+          base = "https://vidbox.wtf"
+          h = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
+          def get(url):
+              req = urllib.request.Request(url, headers=h)
+              with urllib.request.urlopen(req, timeout=25) as r:
+                  return r.read().decode("utf-8", "replace"), r.url
+
+          html, final = get(base + "/tv/156484")
+          print("DETAIL_HTML", len(html))
+          for term in ("episodes", "seasons", "season_number", "episode_count", "episode_number", "The 8 Show"):
+              positions = [m.start() for m in re.finditer(term, html, re.I)]
+              print("HTML_TERM", term, "count", len(positions))
+              for p in positions[:3]:
+                  print(" HTML_CONTEXT", re.sub(r"\\s+", " ", html[max(0,p-220):p+420])[:650])
+
+          urls = {urljoin(final, x) for x in re.findall(r'<script[^>]+src=["\\']([^"\\']+)', html, re.I)}
+          for u in sorted(urls):
+              try:
+                  js, _ = get(u)
+              except Exception as e:
+                  print("JS_ERROR", u, str(e))
+                  continue
+              endpoints = sorted(set(re.findall(r'["\\'](/api/[A-Za-z0-9_./?=&{}%-]+)', js)))
+              if endpoints:
+                  print("API_ENDPOINTS", u, endpoints[:100])
+              for term in ("/api/", "async function", "fetch(", "axios", "Ms="):
+                  starts = [m.start() for m in re.finditer(re.escape(term), js, re.I)]
+                  if starts and term in ("/api/", "Ms="):
+                      for p in starts[:12]:
+                          print(" JS_CONTEXT", u.rsplit("/",1)[-1], term, re.sub(r"\\s+", " ", js[max(0,p-180):p+520])[:700])
+          PY
+
       - name: Build plugin and repository index
         run: |
           rm -rf "$HOME/.gradle/caches"
