@@ -205,6 +205,21 @@ jobs:
               with vidrift_opener.open(urllib.request.Request(vidrift_url, headers=vidrift_page_headers), timeout=25) as response:
                   vidrift_html = response.read().decode("utf-8", "replace")
                   print("VIDRIFT_PAGE_META", [(term, [vidrift_html[max(0,m.start()-120):m.start()+350] for m in list(re.finditer(term, vidrift_html, re.I))[:2]]) for term in ("embedMeta", "playbackToken", "parent", "tmdbId")])
+              meta_match = re.search(r"var embedMeta\\s*=\\s*", vidrift_html)
+              if meta_match:
+                  meta_data, _ = json.JSONDecoder().raw_decode(vidrift_html[meta_match.end():])
+                  print("VIDRIFT_STREAM_META", {key: meta_data.get(key) for key in ("tmdbId", "type", "season", "episode", "parent", "gateTrusted", "evionUrl", "vexonUrl", "selfhostUrl", "selfhostKind")})
+                  print("VIDRIFT_ORION_STREAMS", meta_data.get("orionStreams"))
+                  for stream in (meta_data.get("orionStreams") or [])[:3]:
+                      stream_url = stream.get("url") or stream.get("proxyUrl")
+                      if stream_url:
+                          try:
+                              req = urllib.request.Request(stream_url, headers={**HEADERS, "Referer": vidrift_url, "Origin": "https://embed.vidrift.net", "Range": "bytes=0-1023"})
+                              with urllib.request.urlopen(req, timeout=25) as media_response:
+                                  chunk = media_response.read(1024)
+                                  print("VIDRIFT_MEDIA_TEST", media_response.status, media_response.headers.get("Content-Type"), media_response.headers.get("Content-Range"), "bytes", len(chunk), "signature", repr(chunk[:24]))
+                          except Exception as exc:
+                              print("VIDRIFT_MEDIA_ERROR", repr(exc))
               print("VIDRIFT_COOKIES", [(cookie.name, cookie.value[:80]) for cookie in vidrift_cookies])
               vidrift_headers = {**HEADERS, "Referer": vidrift_url, "Origin": "https://embed.vidrift.net", "x-embed-parent": "https://vidbox.wtf"}
               boot_url = "https://embed.vidrift.net/api/boot/tv/156484/1/1"
