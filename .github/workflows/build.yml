@@ -35,6 +35,57 @@ jobs:
           gradle-version: '8.12'
           cache-disabled: true
 
+      - name: Inspect VidBox routes and client scripts
+        run: |
+          python - <<'PY'
+          import re
+          import urllib.request
+          from urllib.parse import urljoin
+
+          base = "https://vidbox.wtf"
+          headers = {
+              "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+              "Accept-Language": "en-US,en;q=0.9",
+          }
+          paths = [
+              "/home",
+              "/search?type=tv&query=The%208%20Show&page=1",
+              "/tv/156484",
+              "/watch/tv",
+          ]
+          scripts = set()
+          pages = {}
+          for path in paths:
+              url = urljoin(base, path)
+              req = urllib.request.Request(url, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as response:
+                      body = response.read().decode("utf-8", "replace")
+                      pages[path] = body
+                      print(f"ROUTE {path} status={response.status} final={response.url} bytes={len(body)}")
+                      print("  title:", re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S).group(1).strip() if re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S) else "(none)")
+                      for src in re.findall(r'<script[^>]+src=["\']([^"\']+)', body, re.I):
+                          scripts.add(urljoin(response.url, src))
+                      for match in re.findall(r'(?:href|src)=["\']([^"\']*(?:/tv/|/watch|/api/)[^"\']*)', body, re.I)[:12]:
+                          print("  route-ref:", match[:240])
+              except Exception as error:
+                  print(f"ROUTE {path} ERROR {type(error).__name__}: {error}")
+
+          print(f"CLIENT_SCRIPTS count={len(scripts)}")
+          for script_url in sorted(scripts):
+              try:
+                  req = urllib.request.Request(script_url, headers=headers)
+                  with urllib.request.urlopen(req, timeout=25) as response:
+                      js = response.read().decode("utf-8", "replace")
+                  print(f"SCRIPT {script_url} bytes={len(js)}")
+                  for pattern in (r".{0,100}/api/.{0,180}", r".{0,100}watch/tv.{0,180}", r".{0,100}episode.{0,180}", r".{0,100}server.{0,180}"):
+                      matches = re.findall(pattern, js, re.I)
+                      for snippet in matches[:5]:
+                          print("  JS-REF:", re.sub(r"\s+", " ", snippet)[:360])
+              except Exception as error:
+                  print(f"SCRIPT_ERROR {script_url}: {type(error).__name__}: {error}")
+          PY
+
       - name: Build plugin and repository index
         run: |
           rm -rf "$HOME/.gradle/caches"
