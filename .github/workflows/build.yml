@@ -197,6 +197,22 @@ jobs:
                       print("SOURCE_SCRIPTS", source_name, [urljoin(source_url, item) for item in parser.urls[:12]])
               except Exception as exc:
                   print("SOURCE_ERROR", source_name, repr(exc))
+          script_probes = [
+              ("Vidrift", "https://embed.vidrift.net/p-da0c1cc191.js"),
+              ("Vidfast", "https://vidfast.vc/_next/static/chunks/app/tv/%5Bid%5D/%5Bseason%5D/%5Bepisode%5D/page-538854b59d806117.js"),
+          ]
+          for source_name, script_url in script_probes:
+              try:
+                  script_body, _ = get(script_url)
+                  print("PLAYER_SCRIPT", source_name, script_url, "BYTES", len(script_body))
+                  for marker in ("/api/", "api/", "boot", "source", "playlist", "m3u8", "fetch("):
+                      matches = list(re.finditer(re.escape(marker), script_body, re.I))
+                      for match in matches[:6]:
+                          p = match.start()
+                          context = re.sub(r"\s+", " ", script_body[max(0,p-300):p+850])
+                          print("PLAYER_SCRIPT_CONTEXT", source_name, marker, context[:1100])
+              except Exception as exc:
+                  print("PLAYER_SCRIPT_ERROR", source_name, repr(exc))
           if 'watch_html' in locals():
               watch_parser = Scripts()
               watch_parser.feed(watch_html)
