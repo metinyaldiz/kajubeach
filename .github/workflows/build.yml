@@ -122,6 +122,17 @@ jobs:
                   p = match.start()
                   print("HTML_CONTEXT", re.sub(r"\s+", " ", html[max(0,p-180):p+350])[:500])
 
+          imdb = re.search(r'"imdb_id"\\s*:\\s*"(tt[0-9]+)"', html)
+          print("IMDB_ID", imdb.group(1) if imdb else "NOT_FOUND")
+          if imdb:
+              for suffix in ("", "&season=1&episode=1"):
+                  endpoint = BASE + "/api/hdmovies/embed?type=tv&id=" + imdb.group(1) + suffix
+                  try:
+                      body, final_api = get(endpoint)
+                      print("HDMOVIES_TEST", endpoint, "FINAL", final_api, "BODY", body[:2500])
+                  except Exception as exc:
+                      print("HDMOVIES_ERROR", endpoint, str(exc))
+
           parser = Scripts()
           parser.feed(html)
           urls = sorted({urljoin(final_url, item) for item in parser.urls})
@@ -135,7 +146,13 @@ jobs:
               endpoints = sorted(set(re.findall(r"/api/[A-Za-z0-9_./?=&{}%-]+", js)))
               if endpoints:
                   print("API_ENDPOINTS", url, endpoints[:100])
-              for marker in ("function T(e){let{props", "api/hdmovies/embed", "function K6", "K6:"):
+              for marker in ("function k(e){var t,r,b;let{props", "function T(e){let{props", "api/hdmovies/embed", "K6:"):
+                  match = re.search(re.escape(marker), js, re.I)
+                  if match:
+                      p = match.start()
+                      context = re.sub(r"\\s+", " ", js[max(0,p-700):p+11000])
+                      print("DEEP_PLAYER_CONTEXT", url.rsplit("/",1)[-1], marker, context[:11500])
+
                   match = re.search(re.escape(marker), js, re.I)
                   if match:
                       p = match.start()
