@@ -144,6 +144,36 @@ jobs:
                           print("WATCH_MEDIA_URL", candidate[:500])
           except Exception as exc:
               print("WATCH_PAGE_ERROR", repr(exc))
+          try:
+              tmdb_url = "https://api.themoviedb.org/3/tv/156484/external_ids?api_key=ef311eb0b9b07b9c73e9fb0a732cc150"
+              tmdb_body, _ = get(tmdb_url)
+              tmdb_data = json.loads(tmdb_body)
+              imdb_id = tmdb_data.get("imdb_id")
+              print("TMDB_EXTERNAL_IDS", tmdb_data)
+              if imdb_id:
+                  embed_url = BASE + "/api/hdmovies/embed?type=tv&id=" + imdb_id
+                  with opener.open(urllib.request.Request(embed_url, headers={**HEADERS, "Referer": BASE + "/watch/tv"}), timeout=25) as response:
+                      embed_body = response.read().decode("utf-8", "replace")
+                      print("HDMOVIES_EMBED", response.status, response.url, embed_body[:4000])
+          except Exception as exc:
+              print("HDMOVIES_TEST_ERROR", repr(exc))
+          if 'watch_html' in locals():
+              watch_parser = Scripts()
+              watch_parser.feed(watch_html)
+              watch_scripts = sorted({urljoin(BASE + "/watch/tv", item) for item in watch_parser.urls})
+              print("WATCH_SCRIPT_COUNT", len(watch_scripts))
+              for script_url in watch_scripts:
+                  try:
+                      script_body, _ = get(script_url)
+                  except Exception as exc:
+                      print("WATCH_SCRIPT_ERROR", script_url, repr(exc))
+                      continue
+                  for marker in ("/api/hdmovies/embed", "vidy.st/tv", "vidlink.pro/tv", "vidfast.vc/tv", "vidrift.net/embed/tv", "nxsha.space/embed/tv", "function"):
+                      matches = list(re.finditer(re.escape(marker), script_body, re.I))
+                      for match in matches[:3]:
+                          p = match.start()
+                          context = re.sub(r"\\s+", " ", script_body[max(0,p-350):p+1100])
+                          print("WATCH_SCRIPT_CONTEXT", script_url.rsplit("/",1)[-1], marker, context[:1400])
           for term in ("episodes", "seasons", "season_number", "episode_count", "episode_number", "The 8 Show"):
               found = list(re.finditer(re.escape(term), html, re.I))
               print("HTML_TERM", term, "count", len(found))
