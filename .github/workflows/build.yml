@@ -138,7 +138,7 @@ jobs:
                   print("WATCH_PAGE", response.status, response.url, "BYTES", len(watch_html))
                   for match in re.finditer(r'<(?:iframe|video|source)[^>]+>', watch_html, re.I):
                       print("WATCH_MEDIA_TAG", match.group(0)[:1000])
-                  for match in re.finditer(r"(?:src|data-src)=['\\"]([^'\\"]+)", watch_html, re.I):
+                  for match in re.finditer(r'(?:src|data-src)="([^"]+)"', watch_html, re.I):
                       candidate = match.group(1)
                       if candidate.startswith(("http", "//")):
                           print("WATCH_MEDIA_URL", candidate[:500])
