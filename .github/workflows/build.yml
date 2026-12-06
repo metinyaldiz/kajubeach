@@ -84,7 +84,7 @@ jobs:
           if status != 200:
               raise RuntimeError("Vidrift embed page failed")
           embed_html = embed_raw.decode("utf-8", "replace")
-          marker = re.search(r"var embedMeta\\s*=\\s*", embed_html)
+          marker = re.search(r"var embedMeta\s*=\s*", embed_html)
           if not marker:
               raise RuntimeError("Vidrift embedMeta missing")
           meta, _ = json.JSONDecoder().raw_decode(embed_html[marker.end():])
