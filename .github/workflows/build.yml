@@ -115,6 +115,32 @@ jobs:
 
           html, final_url = get(BASE + "/tv/156484")
           print("DETAIL_HTML", len(html), final_url)
+          import http.cookiejar
+          import json
+          cookie_jar = http.cookiejar.CookieJar()
+          opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
+          start_payload = {"type": "tv", "id": "156484", "season": 1, "episode": 1, "context": "start", "returnTo": "/tv/156484?season=1&episode=1"}
+          start_request = urllib.request.Request(BASE + "/api/watch/start", data=json.dumps(start_payload).encode(), headers={**HEADERS, "Content-Type": "application/json", "Referer": BASE + "/tv/156484"}, method="POST")
+          try:
+              with opener.open(start_request, timeout=25) as response:
+                  start_body = response.read().decode("utf-8", "replace")
+                  print("WATCH_START", response.status, response.url, "BODY", start_body[:1200])
+          except Exception as exc:
+              print("WATCH_START_ERROR", repr(exc))
+          print("WATCH_START_COOKIES", [(cookie.name, cookie.value[:80]) for cookie in cookie_jar])
+          try:
+              watch_request = urllib.request.Request(BASE + "/watch/tv", headers={**HEADERS, "Referer": BASE + "/tv/156484"})
+              with opener.open(watch_request, timeout=25) as response:
+                  watch_html = response.read().decode("utf-8", "replace")
+                  print("WATCH_PAGE", response.status, response.url, "BYTES", len(watch_html))
+                  for match in re.finditer(r'<(?:iframe|video|source)[^>]+>', watch_html, re.I):
+                      print("WATCH_MEDIA_TAG", match.group(0)[:1000])
+                  for match in re.finditer(r'(?:src|data-src)=["\\']([^"\\']+)', watch_html, re.I):
+                      candidate = match.group(1)
+                      if candidate.startswith(("http", "//")):
+                          print("WATCH_MEDIA_URL", candidate[:500])
+          except Exception as exc:
+              print("WATCH_PAGE_ERROR", repr(exc))
           for term in ("episodes", "seasons", "season_number", "episode_count", "episode_number", "The 8 Show"):
               found = list(re.finditer(re.escape(term), html, re.I))
               print("HTML_TERM", term, "count", len(found))
