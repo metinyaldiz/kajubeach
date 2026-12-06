@@ -35,300 +35,88 @@ jobs:
           gradle-version: '8.12'
           cache-disabled: true
 
-      - name: Inspect VidBox routes and client scripts
+      - name: Smoke-test VidBox catalogue and Vidrift playback source
+        continue-on-error: true
         run: |
           python - <<'PY'
-          import re
-          import urllib.request
-          from urllib.parse import urljoin
-
-          base = "https://vidbox.wtf"
-          headers = {
-              "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-              "Accept-Language": "en-US,en;q=0.9",
-          }
-          paths = [
-              "/home",
-              "/search?type=tv&query=The%208%20Show&page=1",
-              "/tv/156484",
-              "/watch/tv",
-          ]
-          scripts = set()
-          pages = {}
-          for path in paths:
-              url = urljoin(base, path)
-              req = urllib.request.Request(url, headers=headers)
-              try:
-                  with urllib.request.urlopen(req, timeout=25) as response:
-                      body = response.read().decode("utf-8", "replace")
-                      pages[path] = body
-                      print(f"ROUTE {path} status={response.status} final={response.url} bytes={len(body)}")
-                      print("  title:", re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S).group(1).strip() if re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S) else "(none)")
-                      for src in re.findall(r'<script[^>]+src=["\']([^"\']+)', body, re.I):
-                          scripts.add(urljoin(response.url, src))
-                      for match in re.findall(r'(?:href|src)=["\']([^"\']*(?:/tv/|/watch|/api/)[^"\']*)', body, re.I)[:12]:
-                          print("  route-ref:", match[:240])
-              except Exception as error:
-                  print(f"ROUTE {path} ERROR {type(error).__name__}: {error}")
-
-          print(f"CLIENT_SCRIPTS count={len(scripts)}")
-          for script_url in sorted(scripts):
-              try:
-                  req = urllib.request.Request(script_url, headers=headers)
-                  with urllib.request.urlopen(req, timeout=25) as response:
-                      js = response.read().decode("utf-8", "replace")
-                  print(f"SCRIPT {script_url} bytes={len(js)}")
-                  for pattern in (r".{0,100}/api/.{0,180}", r".{0,100}watch/tv.{0,180}", r".{0,100}episode.{0,180}", r".{0,100}server.{0,180}"):
-                      matches = re.findall(pattern, js, re.I)
-                      for snippet in matches[:5]:
-                          print("  JS-REF:", re.sub(r"\s+", " ", snippet)[:360])
-              except Exception as error:
-                  print(f"SCRIPT_ERROR {script_url}: {type(error).__name__}: {error}")
-          PY
-
-
-      - name: Trace VidBox API and episode payloads
-        run: |
-          python - <<'PY'
-          import re
-          import urllib.request
-          from html.parser import HTMLParser
-          from urllib.parse import urljoin
-
-          BASE = "https://vidbox.wtf"
-          HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
-
-          class Scripts(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.urls = []
-              def handle_starttag(self, tag, attrs):
-                  if tag.lower() == "script":
-                      src = dict(attrs).get("src")
-                      if src:
-                          self.urls.append(src)
-
-          def get(url):
-              req = urllib.request.Request(url, headers=HEADERS)
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  return response.read().decode("utf-8", "replace"), response.url
-
-          import http.cookiejar
           import json
-          cookie_jar = http.cookiejar.CookieJar()
-          opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
-          detail_request = urllib.request.Request(BASE + "/tv/156484", headers=HEADERS)
-          with opener.open(detail_request, timeout=25) as response:
-              html = response.read().decode("utf-8", "replace")
-              final_url = response.url
-          print("DETAIL_HTML", len(html), final_url)
-          start_payload = {"type": "tv", "id": "156484", "season": 1, "episode": 1, "context": "start", "returnTo": "/tv/156484?season=1&episode=1"}
-          start_request = urllib.request.Request(BASE + "/api/watch/start", data=json.dumps(start_payload).encode(), headers={**HEADERS, "Content-Type": "application/json", "Referer": BASE + "/tv/156484"}, method="POST")
-          try:
-              with opener.open(start_request, timeout=25) as response:
-                  start_body = response.read().decode("utf-8", "replace")
-                  print("WATCH_START", response.status, response.url, "BODY", start_body[:1200])
-          except Exception as exc:
-              print("WATCH_START_ERROR", repr(exc))
-          print("WATCH_START_COOKIES", [(cookie.name, cookie.value[:80]) for cookie in cookie_jar])
-          try:
-              watch_request = urllib.request.Request(BASE + "/watch/tv", headers={**HEADERS, "Referer": BASE + "/tv/156484"})
-              with opener.open(watch_request, timeout=25) as response:
-                  watch_html = response.read().decode("utf-8", "replace")
-                  print("WATCH_PAGE", response.status, response.url, "BYTES", len(watch_html))
-                  for match in re.finditer(r'<(?:iframe|video|source)[^>]+>', watch_html, re.I):
-                      print("WATCH_MEDIA_TAG", match.group(0)[:1000])
-                  for match in re.finditer(r'(?:src|data-src)="([^"]+)"', watch_html, re.I):
-                      candidate = match.group(1)
-                      if candidate.startswith(("http", "//")):
-                          print("WATCH_MEDIA_URL", candidate[:500])
-          except Exception as exc:
-              print("WATCH_PAGE_ERROR", repr(exc))
-          try:
-              tmdb_url = "https://api.themoviedb.org/3/tv/156484/external_ids?api_key=ef311eb0b9b07b9c73e9fb0a732cc150"
-              tmdb_body, _ = get(tmdb_url)
-              tmdb_data = json.loads(tmdb_body)
-              imdb_id = tmdb_data.get("imdb_id")
-              print("TMDB_EXTERNAL_IDS", tmdb_data)
-              if imdb_id:
-                  embed_url = BASE + "/api/hdmovies/embed?type=tv&id=" + imdb_id
-                  with opener.open(urllib.request.Request(embed_url, headers={**HEADERS, "Referer": BASE + "/watch/tv"}), timeout=25) as response:
-                      embed_body = response.read().decode("utf-8", "replace")
-                      print("HDMOVIES_EMBED", response.status, response.url, embed_body[:4000])
-                      iframe_match = re.search(r'<iframe[^>]+src="([^"]+)"', embed_body, re.I)
-                      if iframe_match:
-                          player_url = iframe_match.group(1).replace("&amp;", "&")
-                          try:
-                              with opener.open(urllib.request.Request(player_url, headers={**HEADERS, "Referer": embed_url}), timeout=25) as player_response:
-                                  player_html = player_response.read().decode("utf-8", "replace")
-                                  print("PLAYER_PAGE", player_response.status, player_response.url, "BYTES", len(player_html))
-                                  for media_match in re.finditer(r'<(?:iframe|video|source)[^>]+>', player_html, re.I):
-                                      print("PLAYER_MEDIA_TAG", media_match.group(0)[:1200])
-                                  for media_match in re.finditer("https?[^ ]+\\\\.(?:m3u8|mp4)[^ ]*", player_html, re.I):
-                                      print("PLAYER_MEDIA_URL", media_match.group(0)[:1000])
-                                  for token in ("m3u8", "mp4", "sources", "file:", "jwplayer", "playerjs", "eval("):
-                                      found = list(re.finditer(re.escape(token), player_html, re.I))
-                                      for item in found[:4]:
-                                          p = item.start()
-                                          print("PLAYER_HTML_CONTEXT", token, re.sub(r"\\s+", " ", player_html[max(0,p-220):p+700])[:900])
-                          except Exception as exc:
-                              print("PLAYER_PAGE_ERROR", repr(exc))
-          except Exception as exc:
-              print("HDMOVIES_TEST_ERROR", repr(exc))
-          sources = [
-              ("Vidy", "https://www.vidy.st/tv/156484/1/1?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true"),
-              ("Vidrift", "https://embed.vidrift.net/embed/tv/156484/1/1?autoplay=true"),
-              ("Vidlink", "https://vidlink.pro/tv/156484/1/1?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true"),
-              ("Vidfast", "https://vidfast.vc/tv/156484/1/1?autoplay=true"),
-              ("Nxsha", "https://nxsha.space/embed/tv/156484/1/1?lang=en&autoplay=true&sub=en"),
-          ]
-          for source_name, source_url in sources:
-              try:
-                  request = urllib.request.Request(source_url, headers={**HEADERS, "Referer": BASE + "/watch/tv"})
-                  with urllib.request.urlopen(request, timeout=25) as response:
-                      source_html = response.read().decode("utf-8", "replace")
-                      print("SOURCE_TEST", source_name, response.status, response.url, "BYTES", len(source_html), "TYPE", response.headers.get("Content-Type"))
-                      for media_match in re.finditer(r'<(?:iframe|video|source)[^>]+>', source_html, re.I):
-                          print("SOURCE_MEDIA_TAG", source_name, media_match.group(0)[:900])
-                      for media_match in re.finditer("https?[^ ]+\\\\.(?:m3u8|mp4)[^ ]*", source_html, re.I):
-                          print("SOURCE_MEDIA_URL", source_name, media_match.group(0)[:900])
-                      parser = Scripts()
-                      parser.feed(source_html)
-                      print("SOURCE_SCRIPTS", source_name, [urljoin(source_url, item) for item in parser.urls[:12]])
-              except Exception as exc:
-                  print("SOURCE_ERROR", source_name, repr(exc))
-          try:
-              vidrift_url = "https://embed.vidrift.net/embed/tv/156484/1/1?autoplay=true"
-              vidrift_cookies = http.cookiejar.CookieJar()
-              vidrift_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(vidrift_cookies))
-              vidrift_page_headers = {**HEADERS, "Referer": BASE + "/watch/tv"}
-              with vidrift_opener.open(urllib.request.Request(vidrift_url, headers=vidrift_page_headers), timeout=25) as response:
-                  vidrift_html = response.read().decode("utf-8", "replace")
-                  print("VIDRIFT_PAGE_META", [(term, [vidrift_html[max(0,m.start()-120):m.start()+350] for m in list(re.finditer(term, vidrift_html, re.I))[:2]]) for term in ("embedMeta", "playbackToken", "parent", "tmdbId")])
-              meta_match = re.search(r"var embedMeta\s*=\s*", vidrift_html)
-              if meta_match:
-                  meta_data, _ = json.JSONDecoder().raw_decode(vidrift_html[meta_match.end():])
-                  print("VIDRIFT_STREAM_META", {key: meta_data.get(key) for key in ("tmdbId", "type", "season", "episode", "parent", "gateTrusted", "evionUrl", "vexonUrl", "selfhostUrl", "selfhostKind")})
-                  print("VIDRIFT_ORION_STREAMS", meta_data.get("orionStreams"))
-                  for stream in (meta_data.get("orionStreams") or [])[:3]:
-                      stream_url = stream.get("url") or stream.get("proxyUrl")
-                      if stream_url:
-                          try:
-                              req = urllib.request.Request(stream_url, headers={**HEADERS, "Referer": vidrift_url, "Origin": "https://embed.vidrift.net", "Range": "bytes=0-1023"})
-                              with urllib.request.urlopen(req, timeout=25) as media_response:
-                                  chunk = media_response.read(1024)
-                                  print("VIDRIFT_MEDIA_TEST", media_response.status, media_response.headers.get("Content-Type"), media_response.headers.get("Content-Range"), "bytes", len(chunk), "signature", repr(chunk[:24]))
-                          except Exception as exc:
-                              print("VIDRIFT_MEDIA_ERROR", repr(exc))
-              print("VIDRIFT_COOKIES", [(cookie.name, cookie.value[:80]) for cookie in vidrift_cookies])
-              vidrift_headers = {**HEADERS, "Referer": vidrift_url, "Origin": "https://embed.vidrift.net", "x-embed-parent": "https://vidbox.wtf"}
-              boot_url = "https://embed.vidrift.net/api/boot/tv/156484/1/1"
-              with vidrift_opener.open(urllib.request.Request(boot_url, headers=vidrift_headers), timeout=25) as response:
-                  boot_body = response.read().decode("utf-8", "replace")
-                  print("VIDRIFT_BOOT", response.status, response.url, boot_body[:5000])
-                  try:
-                      boot_data = json.loads(boot_body)
-                      token = (boot_data.get("meta") or {}).get("playbackToken")
-                      if token:
-                          source_url = "https://embed.vidrift.net/api/source/tv/156484/1/1?token=" + urllib.parse.quote(token) + "&provider=orion&parent=vidbox.wtf&nofallback=1"
-                          with vidrift_opener.open(urllib.request.Request(source_url, headers=vidrift_headers), timeout=25) as response:
-                              print("VIDRIFT_SOURCE", response.status, response.url, response.read().decode("utf-8", "replace")[:5000])
-                  except Exception as exc:
-                      print("VIDRIFT_JSON_ERROR", repr(exc))
-          except Exception as exc:
-              print("VIDRIFT_BOOT_ERROR", repr(exc))
-          script_probes = [
-              ("Vidrift", "https://embed.vidrift.net/p-da0c1cc191.js"),
-              ("Vidfast", "https://vidfast.vc/_next/static/chunks/app/tv/%5Bid%5D/%5Bseason%5D/%5Bepisode%5D/page-538854b59d806117.js"),
-          ]
-          for source_name, script_url in script_probes:
-              try:
-                  script_body, _ = get(script_url)
-                  print("PLAYER_SCRIPT", source_name, script_url, "BYTES", len(script_body))
-                  if source_name == "Vidfast":
-                      print("VIDFAST_PAGE_SCRIPT", script_body[:8500])
-                  for marker in ("/api/", "api/", "boot", "source", "playlist", "m3u8", "fetch("):
-                      matches = list(re.finditer(re.escape(marker), script_body, re.I))
-                      for match in matches[:6]:
-                          p = match.start()
-                          context = re.sub(r"\s+", " ", script_body[max(0,p-300):p+850])
-                          print("PLAYER_SCRIPT_CONTEXT", source_name, marker, context[:1100])
-              except Exception as exc:
-                  print("PLAYER_SCRIPT_ERROR", source_name, repr(exc))
-          if 'watch_html' in locals():
-              watch_parser = Scripts()
-              watch_parser.feed(watch_html)
-              watch_scripts = sorted({urljoin(BASE + "/watch/tv", item) for item in watch_parser.urls})
-              print("WATCH_SCRIPT_COUNT", len(watch_scripts))
-              for script_url in watch_scripts:
-                  try:
-                      script_body, _ = get(script_url)
-                  except Exception as exc:
-                      print("WATCH_SCRIPT_ERROR", script_url, repr(exc))
-                      continue
-                  for marker in ("/api/hdmovies/embed", "vidy.st/tv", "vidlink.pro/tv", "vidfast.vc/tv", "vidrift.net/embed/tv", "nxsha.space/embed/tv", "function"):
-                      matches = list(re.finditer(re.escape(marker), script_body, re.I))
-                      for match in matches[:3]:
-                          p = match.start()
-                          context = re.sub(r"\\s+", " ", script_body[max(0,p-350):p+1100])
-                          print("WATCH_SCRIPT_CONTEXT", script_url.rsplit("/",1)[-1], marker, context[:1400])
-          for term in ("episodes", "seasons", "season_number", "episode_count", "episode_number", "The 8 Show"):
-              found = list(re.finditer(re.escape(term), html, re.I))
-              print("HTML_TERM", term, "count", len(found))
-              for match in found[:2]:
-                  p = match.start()
-                  print("HTML_CONTEXT", re.sub(r"\s+", " ", html[max(0,p-180):p+350])[:500])
+          import re
+          import urllib.request
+          from urllib.parse import urljoin
 
-          imdb = re.search(r'"imdb_id"\s*:\s*"(tt[0-9]+)"', html)
-          print("IMDB_ID", imdb.group(1) if imdb else "NOT_FOUND")
-          if imdb:
-              for suffix in ("", "&season=1&episode=1"):
-                  endpoint = BASE + "/api/hdmovies/embed?type=tv&id=" + imdb.group(1) + suffix
-                  try:
-                      body, final_api = get(endpoint)
-                      print("HDMOVIES_TEST", endpoint, "FINAL", final_api, "BODY", body[:2500])
-                  except Exception as exc:
-                      print("HDMOVIES_ERROR", endpoint, str(exc))
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+          TMDB_KEY = "ef311eb0b9b07b9c73e9fb0a732cc150"
+          BASE = "https://vidbox.wtf"
+          PLAYER = "https://embed.vidrift.net"
 
-          parser = Scripts()
-          parser.feed(html)
-          urls = sorted({urljoin(final_url, item) for item in parser.urls})
-          print("SCRIPT_COUNT", len(urls))
-          for url in urls:
+          def get(url, extra_headers=None):
+              headers = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
+              headers.update(extra_headers or {})
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  return response.read(), response.status, response.headers
+
+          for path in ("/home", "/search?type=tv&query=The%208%20Show&page=1", "/tv/156484"):
+              body, status, _ = get(BASE + path)
+              if status != 200 or not body:
+                  raise RuntimeError("VidBox route failed: " + path)
+              print("VIDBOX_ROUTE_OK", path, status, len(body))
+
+          details_raw, _, _ = get(
+              "https://api.themoviedb.org/3/tv/156484?language=en-US&api_key=" + TMDB_KEY
+          )
+          details = json.loads(details_raw)
+          seasons = [item for item in details.get("seasons", []) if item.get("season_number", 0) > 0]
+          if not seasons:
+              raise RuntimeError("TMDB returned no seasons")
+          season_number = seasons[0]["season_number"]
+          season_raw, _, _ = get(
+              "https://api.themoviedb.org/3/tv/156484/season/" + str(season_number) +
+              "?language=en-US&api_key=" + TMDB_KEY
+          )
+          episodes = json.loads(season_raw).get("episodes", [])
+          if not episodes:
+              raise RuntimeError("TMDB returned no episodes")
+          print("TMDB_EPISODES_OK", len(seasons), len(episodes))
+
+          embed_url = PLAYER + "/embed/tv/156484/" + str(season_number) + "/" + str(episodes[0]["episode_number"]) + "?autoplay=true"
+          embed_raw, status, _ = get(embed_url, {"Referer": BASE + "/watch/tv"})
+          if status != 200:
+              raise RuntimeError("Vidrift embed page failed")
+          embed_html = embed_raw.decode("utf-8", "replace")
+          marker = re.search(r"var embedMeta\\s*=\\s*", embed_html)
+          if not marker:
+              raise RuntimeError("Vidrift embedMeta missing")
+          meta, _ = json.JSONDecoder().raw_decode(embed_html[marker.end():])
+          streams = meta.get("orionStreams") or []
+          if not streams:
+              raise RuntimeError("Vidrift returned no Orion streams")
+          stream = streams[0]
+          media_url = stream.get("url") or stream.get("proxyUrl")
+          if not media_url:
+              raise RuntimeError("Vidrift stream URL missing")
+          media_request = urllib.request.Request(media_url, headers={
+              "User-Agent": UA,
+              "Referer": embed_url,
+              "Origin": PLAYER,
+              "Range": "bytes=0-1023",
+          })
+          with urllib.request.urlopen(media_request, timeout=25) as response:
+              chunk = response.read(1024)
+              if response.status != 206 or "video/mp4" not in response.headers.get("Content-Type", "") or not chunk:
+                  raise RuntimeError("Vidrift MP4 range check failed")
+              print("VIDRIFT_MEDIA_OK", response.status, response.headers.get("Content-Type"), len(chunk))
+
+          subtitle_count = 0
+          subtitle_path = stream.get("subtitleListUrl")
+          if subtitle_path:
+              subtitle_url = urljoin(PLAYER + "/", subtitle_path)
               try:
-                  js, _ = get(url)
-              except Exception as exc:
-                  print("JS_ERROR", url, str(exc))
-                  continue
-              endpoints = sorted(set(re.findall(r"/api/[A-Za-z0-9_./?=&{}%-]+", js)))
-              if endpoints:
-                  print("API_ENDPOINTS", url, endpoints[:100])
-              for marker in ("function k(e){var t,r,b;let{props", "function T(e){let{props", "api/hdmovies/embed", "K6:"):
-                  match = re.search(re.escape(marker), js, re.I)
-                  if match:
-                      p = match.start()
-                      context = re.sub(r"\\s+", " ", js[max(0,p-700):p+11000])
-                      print("DEEP_PLAYER_CONTEXT", url.rsplit("/",1)[-1], marker, context[:11500])
-
-                  match = re.search(re.escape(marker), js, re.I)
-                  if match:
-                      p = match.start()
-                      context = re.sub(r"\s+", " ", js[max(0,p-700):p+5200])
-                      print("DEEP_PLAYER_CONTEXT", url.rsplit("/",1)[-1], marker, context[:5800])
-              for marker in ("/api/watch/start", "/api/stream/", "/api/hdmovies/embed", "fetch("):
-                  matches = list(re.finditer(re.escape(marker), js, re.I))
-                  for match in matches[:12]:
-                      p = match.start()
-                      context = re.sub(r"\s+", " ", js[max(0,p-500):p+1100])
-                      print("PLAYER_API_CONTEXT", url.rsplit("/",1)[-1], marker, context[:1500])
-          for match in re.finditer(r'href="([^"]+)"', html, re.I):
-              href = match.group(1)
-              if any(word in href.lower() for word in ("watch", "episode", "player")):
-                  print("HTML_PLAYER_HREF", href)
-          for marker in ("api/hdmovies/embed", "api/watch/start", "api/stream/"):
-              for match in list(re.finditer(re.escape(marker), html, re.I))[:5]:
-                  p = match.start()
-                  print("HTML_API_CONTEXT", re.sub(r"\s+", " ", html[max(0,p-200):p+500])[:700])
+                  subtitle_raw, _, _ = get(subtitle_url, {"Referer": embed_url, "Origin": PLAYER})
+                  subtitle_count = len(json.loads(subtitle_raw).get("tracks", []))
+              except Exception:
+                  pass
+          print("VIDRIFT_STREAMS_OK", len(streams), "SUBTITLE_TRACKS", subtitle_count)
           PY
 
       - name: Build plugin and repository index
@@ -341,6 +129,7 @@ jobs:
           mkdir -p dist
           cp VidBox/build/*.cs3 dist/
           cp build/plugins.json dist/
+          cp repo.json dist/
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
