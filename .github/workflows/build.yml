@@ -164,7 +164,7 @@ jobs:
                                   print("PLAYER_PAGE", player_response.status, player_response.url, "BYTES", len(player_html))
                                   for media_match in re.finditer(r'<(?:iframe|video|source)[^>]+>', player_html, re.I):
                                       print("PLAYER_MEDIA_TAG", media_match.group(0)[:1200])
-                                  for media_match in re.finditer(r'https?[^"\\' ]+\\.(?:m3u8|mp4)(?:[^"\\' ]*)?', player_html, re.I):
+                                  for media_match in re.finditer("https?[^ ]+\\\\.(?:m3u8|mp4)[^ ]*", player_html, re.I):
                                       print("PLAYER_MEDIA_URL", media_match.group(0)[:1000])
                                   for token in ("m3u8", "mp4", "sources", "file:", "jwplayer", "playerjs", "eval("):
                                       found = list(re.finditer(re.escape(token), player_html, re.I))
