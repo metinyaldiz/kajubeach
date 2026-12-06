@@ -1,0 +1,8 @@
+{
+  "name": "VidBox CloudStream",
+  "description": "CloudStream provider for VidBox TV series",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/metinyaldiz/kajubeach/builds/plugins.json"
+  ]
+}
