@@ -135,13 +135,20 @@ jobs:
               endpoints = sorted(set(re.findall(r"/api/[A-Za-z0-9_./?=&{}%-]+", js)))
               if endpoints:
                   print("API_ENDPOINTS", url, endpoints[:100])
-              for marker in ("/api/", "fetch(", "axios", "episode", "season", "player", "watch"):
+              for marker in ("/api/watch/start", "/api/stream/", "/api/hdmovies/embed", "fetch("):
                   matches = list(re.finditer(re.escape(marker), js, re.I))
-                  if matches and marker in ("/api/", "fetch(", "player", "watch"):
-                      for match in matches[:5]:
-                          p = match.start()
-                          context = re.sub(r"\s+", " ", js[max(0,p-180):p+420])
-                          print("JS_CONTEXT", url.rsplit("/",1)[-1], marker, context[:600])
+                  for match in matches[:12]:
+                      p = match.start()
+                      context = re.sub(r"\s+", " ", js[max(0,p-500):p+1100])
+                      print("PLAYER_API_CONTEXT", url.rsplit("/",1)[-1], marker, context[:1500])
+          for match in re.finditer(r'href="([^"]+)"', html, re.I):
+              href = match.group(1)
+              if any(word in href.lower() for word in ("watch", "episode", "player")):
+                  print("HTML_PLAYER_HREF", href)
+          for marker in ("api/hdmovies/embed", "api/watch/start", "api/stream/"):
+              for match in list(re.finditer(re.escape(marker), html, re.I))[:5]:
+                  p = match.start()
+                  print("HTML_API_CONTEXT", re.sub(r"\s+", " ", html[max(0,p-200):p+500])[:700])
           PY
 
       - name: Build plugin and repository index
