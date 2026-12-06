@@ -109,14 +109,14 @@ jobs:
               for p in positions[:3]:
                   print(" HTML_CONTEXT", re.sub(r"\\s+", " ", html[max(0,p-220):p+420])[:650])
 
-          urls = {urljoin(final, x) for x in re.findall(r'<script[^>]+src=["\\']([^"\\']+)', html, re.I)}
+          urls = {urljoin(final, x) for x in re.findall(r"<script[^>]+src=['\\"]([^'\\"]+)", html, re.I)}
           for u in sorted(urls):
               try:
                   js, _ = get(u)
               except Exception as e:
                   print("JS_ERROR", u, str(e))
                   continue
-              endpoints = sorted(set(re.findall(r'["\\'](/api/[A-Za-z0-9_./?=&{}%-]+)', js)))
+              endpoints = sorted(set(re.findall(r"""['"](/api/[A-Za-z0-9_./?=&{}%-]+)""", js)))
               if endpoints:
                   print("API_ENDPOINTS", u, endpoints[:100])
               for term in ("/api/", "async function", "fetch(", "axios", "Ms="):
