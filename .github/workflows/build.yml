@@ -288,7 +288,7 @@ jobs:
           plugins[0]["fileHash"] = "sha256-" + digest
           versioned_name = "VidBox-" + os.environ["BUILD_SHA"] + ".cs3"
           plugins[0]["url"] = "https://raw.githubusercontent.com/metinyaldiz/kajubeach/builds/" + versioned_name
-          manifest_path.write_text(json.dumps(plugins, indent=4) + "\\n")
+          manifest_path.write_text(json.dumps(plugins, indent=4) + os.linesep)
 
           Path("dist").mkdir(exist_ok=True)
           shutil.copy2(package, Path("dist") / versioned_name)
