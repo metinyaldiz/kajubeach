@@ -115,11 +115,41 @@ class VidBoxProvider : MainAPI() {
     private val tmdbBase = "https://api.themoviedb.org/3"
 
     override suspend fun search(query: String, page: Int): SearchResponseList? {
-        val q = URLEncoder.encode(query, "UTF-8")
-        val doc = runCatching {
-            app.get("$mainUrl/search?query=$q&page=$page", headers = headers).document
-        }.getOrNull() ?: return emptyList<SearchResponse>().toNewSearchResponseList()
-        return parseCards(doc).toNewSearchResponseList()
+        val cleanedQuery = query.trim()
+        if (cleanedQuery.isBlank()) {
+            return emptyList<SearchResponse>().toNewSearchResponseList()
+        }
+
+        val encodedQuery = URLEncoder.encode(cleanedQuery, "UTF-8")
+        val movieUrl = "$tmdbBase/search/movie?api_key=$tmdbApiKey&language=en-US&query=$encodedQuery&page=$page&include_adult=false"
+        val tvUrl = "$tmdbBase/search/tv?api_key=$tmdbApiKey&language=en-US&query=$encodedQuery&page=$page&include_adult=false"
+
+        val movieJson = JSONObject(app.get(movieUrl, headers = headers).text)
+        val tvJson = JSONObject(app.get(tvUrl, headers = headers).text)
+
+        val results = buildList<SearchResponse> {
+            fun addResults(payload: JSONObject, type: TvType) {
+                val items = payload.optJSONArray("results") ?: return
+                for (index in 0 until items.length()) {
+                    val item = items.optJSONObject(index) ?: continue
+                    val id = item.optInt("id", 0)
+                    if (id <= 0) continue
+                    val title = item.optString(if (type == TvType.Movie) "title" else "name")
+                        .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
+                    if (title.isBlank()) continue
+                    val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
+                    val detailPath = if (type == TvType.Movie) "movie" else "tv"
+                    add(newMovieSearchResponse(title, "$mainUrl/$detailPath/$id", type) {
+                        posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                    })
+                }
+            }
+
+            addResults(movieJson, TvType.Movie)
+            addResults(tvJson, TvType.TvSeries)
+        }
+
+        return results.toNewSearchResponseList()
     }
 
     override suspend fun load(url: String): LoadResponse? {
