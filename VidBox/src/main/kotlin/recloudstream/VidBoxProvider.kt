@@ -357,10 +357,16 @@ class VidBoxProvider : MainAPI() {
             }
         }
 
-        // VidBox's source menu exposes a default list and an extended server list.
-        // CloudStream displays all successfully extracted links; the first one is the
-        // automatic choice while the others remain manually selectable.
-        val serverUrls = if (isMovie) movieServerUrls(id) else tvServerUrls(id, season, episode)
+        // Some VidBox providers require IMDb rather than TMDB IDs.
+        val externalIdsUrl = "$tmdbBase/$mediaType/$id/external_ids?api_key=$tmdbApiKey"
+        val imdbId = runCatching {
+            JSONObject(app.get(externalIdsUrl, headers = headers).text).optString("imdb_id")
+        }.getOrNull().orEmpty()
+
+        // VidBox's primary server order comes first; extra providers follow.
+        // CloudStream auto-starts the first extracted link and keeps all other
+        // successfully extracted links available in the source selector.
+        val serverUrls = if (isMovie) movieServerUrls(id, imdbId) else tvServerUrls(id, season, episode)
         val seenServers = mutableSetOf<String>()
         for ((serverName, serverUrl) in serverUrls) {
             if (!seenServers.add(serverUrl)) continue
@@ -372,11 +378,7 @@ class VidBoxProvider : MainAPI() {
             }
         }
 
-        // VidBox's Hdmovies entry requires an IMDb id rather than a TMDB id.
-        val externalIdsUrl = "$tmdbBase/$mediaType/$id/external_ids?api_key=$tmdbApiKey"
-        val imdbId = runCatching {
-            JSONObject(app.get(externalIdsUrl, headers = headers).text).optString("imdb_id")
-        }.getOrNull().orEmpty()
+        // The site’s Hdmovies embed endpoint also requires the IMDb ID.
         if (imdbId.startsWith("tt")) {
             val hdmoviesUrl = "$mainUrl/api/hdmovies/embed?type=$mediaType&id=$imdbId"
             val iframeUrl = runCatching {
@@ -447,35 +449,65 @@ class VidBoxProvider : MainAPI() {
         )
     }
 
-    private fun movieServerUrls(id: String): List<Pair<String, String>> {
-        return listOf(
+    private fun movieServerUrls(id: String, imdbId: String): List<Pair<String, String>> {
+        val sources = mutableListOf(
+            // VidBox's default provider order.
             "Premium" to "https://www.vidy.st/movie/$id?color=DC2626&autoplay=true",
             "4K" to "$vidriftBase/embed/movie/$id?autoplay=true",
             "Echo" to "https://vidlink.pro/movie/$id?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/movie/$id?autoplay=true",
             "Nxsha" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&sub=en",
+
+            // Extended TMDB providers.
             "Max" to "https://ythd.org/embed/$id",
             "Vidpro" to "https://vixsrc.to/movie/$id",
             "V2" to "https://vaplayer.ru/embed/movie/$id?autoplay=true",
             "Vidspark" to "https://vidnest.pro/movie/$id?autoplay=true",
             "Vidcore" to "https://vidcore.net/movie/$id?autoPlay=true&sub=en",
             "Rock" to "https://vidrock.net/embed/movie/$id?autoplay=true",
-            "Primesrc" to "https://primesrc.me/embed/movie?tmdb=$id",
-            "2Embed" to "https://www.2embed.stream/embed/movie/$id",
+            "2Embed" to "https://2embed.stream/embed/movie/$id",
             "Cinemaos" to "https://cinemaos.tech/player/$id",
+            "Prime" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&one_server=true&server=OrVid-%5BMulti-Lang%5D",
+            "Netflix" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&one_server=true&server=ZetPly-%5BMulti-Lang%5D",
+            "Hotstar" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&one_server=true&server=QsPly-%5BMulti-Lang%5D",
             "Vidnest" to "https://vidnest.fun/movie/$id",
-            "Tongo" to "https://www.nontongo.win/embed/movie/$id",
+            "Tongo" to "https://www.NontonGo.win/embed/movie/$id",
+            "Echo" to "https://vidlink.pro/movie/$id?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Mplay" to "https://rozgarlelo.modiplay.xyz/embed/tmdb/movie?id=$id",
-            "Xpass" to "https://play.xpass.top/e/movie/$id",
             "Bravo" to "https://moviesapi.vip/movie/$id",
             "Vidking" to "https://www.vidking.net/embed/movie/$id?autoplay=true",
             "111" to "https://111movies.net/movie/$id",
             "Jade" to "https://superflixapi.lifestyle/filme/$id",
-            "French" to "https://frembed.uno/embed/film/$id",
+            "French" to "https://frembed.uno/embed/movie/$id",
+
+            // Language-specific variants published in VidBox's provider configuration.
+            "Spanish" to "https://nxsha.space/embed/movie/$id?lang=es&autoplay=true&sub=es",
+            "Hindi" to "https://nxsha.space/embed/movie/$id?lang=hindi&autoplay=true",
+            "Tamil" to "https://nxsha.space/embed/movie/$id?lang=tamil&autoplay=true",
+            "Telugu" to "https://nxsha.space/embed/movie/$id?lang=telugu&autoplay=true",
+            "Arabic" to "https://nxsha.space/embed/movie/$id?lang=ar&autoplay=true&sub=ar",
+            "French 2" to "https://nxsha.space/embed/movie/$id?lang=fr&autoplay=true&sub=fr",
+            "Brazil" to "https://nxsha.space/embed/movie/$id?lang=pt&autoplay=true&sub=pt",
+            "Russian" to "https://nxsha.space/embed/movie/$id?lang=ru&autoplay=true&sub=ru",
+            "German" to "https://nxsha.space/embed/movie/$id?lang=de&autoplay=true&sub=de",
+            "Italy" to "https://vixsrc.to/movie/$id?lang=it",
+            "Italy 2" to "https://nxsha.space/embed/movie/$id?lang=it&autoplay=true&sub=it",
+            "Japan" to "https://nxsha.space/embed/movie/$id?lang=ja&autoplay=true&sub=ja",
+            "Polish" to "https://nxsha.space/embed/movie/$id?lang=pl&autoplay=true&sub=pl",
+            "Portuguese" to "https://nxsha.space/embed/movie/$id?lang=pt&autoplay=true&sub=pt",
+            "Thai" to "https://nxsha.space/embed/movie/$id?lang=th&autoplay=true&sub=th",
+            "Turkish" to "https://nxsha.space/embed/movie/$id?lang=tr&autoplay=true&sub=tr",
             "Rive" to "https://www.rivestream.app/embed?type=movie&id=$id",
             "Flicky" to "https://flicky.host/embed/movie/?id=$id",
             "Peachify" to "https://peachify.top/embed/movie/$id?autoplay=true&sub=English"
         )
+
+        // These two servers are explicitly IMDb-based in VidBox's source config.
+        if (imdbId.startsWith("tt")) {
+            sources.add("Primesrc" to "https://primesrc.me/embed/movie?imdb=$imdbId")
+            sources.add("Xpass" to "https://play.xpass.top/e/movie/$imdbId")
+        }
+        return sources
     }
 
     private fun extractJsonObject(source: String, marker: String): String? {
