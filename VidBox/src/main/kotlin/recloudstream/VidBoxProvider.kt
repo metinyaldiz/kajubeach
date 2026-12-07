@@ -37,23 +37,19 @@ class VidBoxProvider : MainAPI() {
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
     override val mainPage = mainPageOf(
-        *(
-            listOf(
-                "$mainUrl/search?now_playing=true&type=movie" to "Now Playing Movies",
-                "$mainUrl/search?trending=true&type=movie" to "Trending Movies",
-                "$mainUrl/search?type=movie" to "Movies",
-                "$mainUrl/search?trending=true&type=tv" to "Trending TV Shows",
-                "$mainUrl/search?type=tv" to "TV Shows",
-                "$mainUrl/search/anime" to "Anime",
-                "$mainUrl/asian-drama/latest" to "Asian Drama - Latest",
-                "$mainUrl/asian-drama/latest-k-drama" to "Latest K-Drama",
-                "$mainUrl/asian-drama/popular" to "Popular Asian Drama",
-                "$mainUrl/asian-drama/upcoming" to "Upcoming Asian Drama",
-                "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies"
-            ) + VidBoxProviderCatalog.entries.map { provider ->
-                "$mainUrl/search?type=${provider.mediaType}&watch_provider=${provider.providerId}" to provider.categoryName
-            }
-        ).toTypedArray()
+        "$mainUrl/search?now_playing=true&type=movie" to "Now Playing Movies",
+        "$mainUrl/search?trending=true&type=movie" to "Trending Movies",
+        "$mainUrl/search?type=movie" to "Movies",
+        "$mainUrl/search?trending=true&type=tv" to "Trending TV Shows",
+        "$mainUrl/search?type=tv" to "TV Shows",
+        "$mainUrl/search/anime" to "Anime",
+        "$mainUrl/asian-drama/latest" to "Asian Drama - Latest",
+        "$mainUrl/asian-drama/latest-k-drama" to "Latest K-Drama",
+        "$mainUrl/asian-drama/popular" to "Popular Asian Drama",
+        "$mainUrl/asian-drama/upcoming" to "Upcoming Asian Drama",
+        "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies",
+        "$mainUrl/providers/movie" to "Movie Streaming Providers",
+        "$mainUrl/providers/tv" to "TV Streaming Providers"
     )
 
     private val tmdbApiKey = "ef311eb0b9b07b9c73e9fb0a732cc150"
@@ -68,15 +64,13 @@ class VidBoxProvider : MainAPI() {
         // VidBox search/category URLs are a JavaScript shell ("Loading..." in server HTML).
         // Use TMDB's catalogue API for category data; IDs are TMDB IDs used by VidBox detail/player routes.
         val category = request.name.lowercase()
-        val providerPage = VidBoxProviderCatalog.entries.firstOrNull { it.categoryName == request.name }
-        val (path, query, type) = providerPage?.let { provider ->
-            val providerType = if (provider.mediaType == "movie") TvType.Movie else TvType.TvSeries
-            Triple(
-                "discover/${provider.mediaType}",
-                "with_watch_providers=${provider.providerId}&watch_region=US&sort_by=popularity.desc",
-                providerType
-            )
-        } ?: when {
+        if (category == "movie streaming providers") {
+            return getProviderDirectory("movie", page, request)
+        }
+        if (category == "tv streaming providers") {
+            return getProviderDirectory("tv", page, request)
+        }
+        val (path, query, type) = when {
             "now playing" in category -> Triple("movie/now_playing", "region=US", TvType.Movie)
             "trending movies" in category -> Triple("trending/movie/week", "", TvType.Movie)
             category == "movies" -> Triple("movie/popular", "", TvType.Movie)
@@ -128,6 +122,50 @@ class VidBoxProvider : MainAPI() {
         }
         val totalPages = catalogueJson.optInt("total_pages", page)
         return newHomePageResponse(request, items, page < totalPages)
+    }
+
+
+    private suspend fun getProviderDirectory(
+        mediaType: String,
+        page: Int,
+        request: MainPageRequest
+    ): HomePageResponse {
+        val providers = VidBoxProviderCatalog.entries
+            .filter { it.mediaType == mediaType }
+            .distinctBy { it.providerId }
+            .sortedBy { it.displayName.lowercase() }
+
+        val providerPayload = JSONObject(
+            app.get(
+                "$tmdbBase/watch/providers/$mediaType?api_key=$tmdbApiKey&watch_region=US&language=en-US",
+                headers = headers
+            ).text
+        )
+        val providerResults = providerPayload.optJSONArray("results")
+        val logoById = buildMap<Int, String> {
+            if (providerResults != null) {
+                for (index in 0 until providerResults.length()) {
+                    val provider = providerResults.optJSONObject(index) ?: continue
+                    val id = provider.optInt("provider_id", 0)
+                    val logo = provider.optString("logo_path").takeIf { it.startsWith("/") } ?: continue
+                    if (id > 0) put(id, "https://image.tmdb.org/t/p/w342$logo")
+                }
+            }
+        }
+
+        val pageSize = 30
+        val start = (page - 1).coerceAtLeast(0) * pageSize
+        val pageProviders = providers.drop(start).take(pageSize)
+        val items = pageProviders.map { provider ->
+            newTvSeriesSearchResponse(
+                provider.displayName,
+                "$mainUrl/provider/$mediaType/${provider.providerId}",
+                TvType.TvSeries
+            ) {
+                posterUrl = logoById[provider.providerId]
+            }
+        }
+        return newHomePageResponse(request, items, start + pageProviders.size < providers.size)
     }
 
     private val tmdbBase = "https://api.themoviedb.org/3"
@@ -217,7 +255,73 @@ class VidBoxProvider : MainAPI() {
         }
     }
 
+
+    private suspend fun loadProviderPage(
+        mediaType: String,
+        providerId: String,
+        providerUrl: String
+    ): LoadResponse? {
+        val provider = VidBoxProviderCatalog.entries.firstOrNull {
+            it.providerId.toString() == providerId && it.mediaType == mediaType
+        } ?: return null
+        val endpoint = "discover/$mediaType"
+        val query = "api_key=$tmdbApiKey&language=en-US&with_watch_providers=$providerId&watch_region=US&sort_by=popularity.desc"
+        val firstPage = JSONObject(app.get("$tmdbBase/$endpoint?$query&page=1", headers = headers).text)
+        val totalPages = firstPage.optInt("total_pages", 1).coerceIn(1, 5)
+        val episodes = mutableListOf<com.lagradost.cloudstream3.Episode>()
+
+        for (cataloguePage in 1..totalPages) {
+            val payload = if (cataloguePage == 1) {
+                firstPage
+            } else {
+                JSONObject(app.get("$tmdbBase/$endpoint?$query&page=$cataloguePage", headers = headers).text)
+            }
+            val results = payload.optJSONArray("results") ?: continue
+            for (index in 0 until results.length()) {
+                val item = results.optJSONObject(index) ?: continue
+                val id = item.optInt("id", 0)
+                if (id <= 0) continue
+                val title = item.optString(if (mediaType == "movie") "title" else "name")
+                    .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
+                if (title.isBlank()) continue
+                val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
+                val contentUrl = if (mediaType == "movie") {
+                    "$mainUrl/movie/$id"
+                } else {
+                    "$mainUrl/tv/$id?season=1&episode=1"
+                }
+                episodes.add(newEpisode(contentUrl) {
+                    name = title
+                    season = cataloguePage
+                    episode = index + 1
+                    description = item.optString("overview").takeIf { it.isNotBlank() }
+                    posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                })
+            }
+        }
+
+        if (episodes.isEmpty()) return null
+        val mediaLabel = if (mediaType == "movie") "Movies" else "Series"
+        return newTvSeriesLoadResponse(
+            "${provider.displayName} - $mediaLabel",
+            providerUrl,
+            TvType.TvSeries,
+            episodes
+        ) {
+            plot = "Popular titles from ${provider.displayName}. Each catalogue page is shown as a season."
+        }
+    }
+
     override suspend fun load(url: String): LoadResponse? {
+        val providerMatch = Regex("/provider/(movie|tv)/(\\d+)", RegexOption.IGNORE_CASE).find(url)
+        if (providerMatch != null) {
+            return loadProviderPage(
+                providerMatch.groupValues[1].lowercase(),
+                providerMatch.groupValues[2],
+                url
+            )
+        }
+
         val isMovie = url.contains("/movie/")
         val id = Regex(if (isMovie) "/movie/(\\d+)" else "/tv/(\\d+)", RegexOption.IGNORE_CASE)
             .find(url)?.groupValues?.getOrNull(1) ?: return null
