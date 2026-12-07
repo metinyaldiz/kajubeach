@@ -36,7 +36,7 @@ class VidBoxProvider : MainAPI() {
     override var lang = "en"
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
-    override val mainPage = mainPageOf(
+    private val baseMainPage = listOf(
         "$mainUrl/search?now_playing=true&type=movie" to "Now Playing Movies",
         "$mainUrl/search?trending=true&type=movie" to "Trending Movies",
         "$mainUrl/search?type=movie" to "Movies",
@@ -47,8 +47,15 @@ class VidBoxProvider : MainAPI() {
         "$mainUrl/asian-drama/latest-k-drama" to "Latest K-Drama",
         "$mainUrl/asian-drama/popular" to "Popular Asian Drama",
         "$mainUrl/asian-drama/upcoming" to "Upcoming Asian Drama",
-        "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies",
-        "$mainUrl/providers" to "Streaming Providers"
+        "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies"
+    )
+
+    // Each VidBox provider/media type becomes its own CloudStream home row.
+    // No provider directory or artificial season/episode folder is used.
+    override val mainPage = mainPageOf(
+        *(baseMainPage + VidBoxProviderCatalog.entries.map { entry ->
+            "$mainUrl/provider/${entry.providerId}/${entry.mediaType}" to entry.categoryName
+        }).toTypedArray()
     )
 
     private val tmdbApiKey = "ef311eb0b9b07b9c73e9fb0a732cc150"
@@ -63,8 +70,11 @@ class VidBoxProvider : MainAPI() {
         // VidBox search/category URLs are a JavaScript shell ("Loading..." in server HTML).
         // Use TMDB's catalogue API for category data; IDs are TMDB IDs used by VidBox detail/player routes.
         val category = request.name.lowercase()
-        if (category == "streaming providers") {
-            return getProviderDirectory(page, request)
+        val providerEntry = VidBoxProviderCatalog.entries.firstOrNull {
+            it.categoryName.equals(request.name, ignoreCase = true)
+        }
+        if (providerEntry != null) {
+            return getProviderCategory(page, request, providerEntry)
         }
         val (path, query, type) = when {
             "now playing" in category -> Triple("movie/now_playing", "region=US", TvType.Movie)
@@ -120,6 +130,45 @@ class VidBoxProvider : MainAPI() {
         return newHomePageResponse(request, items, page < totalPages)
     }
 
+
+    private suspend fun getProviderCategory(
+        page: Int,
+        request: MainPageRequest,
+        provider: VidBoxProviderEntry
+    ): HomePageResponse {
+        val mediaType = provider.mediaType
+        val query = "api_key=$tmdbApiKey&language=en-US&with_watch_providers=${provider.providerId}" +
+            "&watch_region=US&sort_by=popularity.desc&page=$page"
+        val payload = JSONObject(
+            app.get("$tmdbBase/discover/$mediaType?$query", headers = headers).text
+        )
+        if (payload.has("success") && !payload.optBoolean("success", true)) {
+            throw IllegalStateException(
+                "TMDB provider catalogue error: " + payload.optString("status_message")
+            )
+        }
+        val results = payload.optJSONArray("results")
+            ?: throw IllegalStateException("TMDB provider response has no results array")
+        val items = buildList<SearchResponse> {
+            for (index in 0 until results.length()) {
+                val item = results.optJSONObject(index) ?: continue
+                val id = item.optInt("id", 0)
+                if (id <= 0) continue
+                val title = item.optString(if (mediaType == "movie") "title" else "name")
+                    .ifBlank { item.optString("original_title").ifBlank { item.optString("original_name") } }
+                if (title.isBlank()) continue
+                val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
+                val poster = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                val detailUrl = "$mainUrl/$mediaType/$id"
+                add(if (mediaType == "movie") {
+                    newMovieSearchResponse(title, detailUrl, TvType.Movie) { posterUrl = poster }
+                } else {
+                    newTvSeriesSearchResponse(title, detailUrl, TvType.TvSeries) { posterUrl = poster }
+                })
+            }
+        }
+        return newHomePageResponse(request, items, page < payload.optInt("total_pages", page))
+    }
 
     private suspend fun getProviderDirectory(
         page: Int,
