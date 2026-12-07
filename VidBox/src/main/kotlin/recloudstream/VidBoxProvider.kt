@@ -485,6 +485,9 @@ class VidBoxProvider : MainAPI() {
             "Origin" to vidriftBase,
             "x-embed-parent" to mainUrl
         )
+        // The embed endpoint is fetched with the watch-page referer, but media and
+        // subtitle requests must carry the embed page as Referer (same as browser playback).
+        val streamHeaders = playerHeaders + mapOf("Referer" to embedUrl)
         var found = false
 
         // Vidrift may expose the Orion stream list directly; relative URLs must be resolved.
@@ -510,7 +513,7 @@ class VidBoxProvider : MainAPI() {
                 callback(newExtractorLink(name, "Vidrift - $label", streamUrl, linkType) {
                     referer = embedUrl
                     quality = Qualities.Unknown.value
-                    headers = playerHeaders
+                    headers = streamHeaders
                 })
                 found = true
 
@@ -519,7 +522,7 @@ class VidBoxProvider : MainAPI() {
                     val subtitleUrl = runCatching { URI(embedUrl).resolve(subtitlePath).toString() }
                         .getOrDefault(subtitlePath)
                     runCatching {
-                        val tracks = JSONObject(app.get(subtitleUrl, headers = playerHeaders).text)
+                        val tracks = JSONObject(app.get(subtitleUrl, headers = streamHeaders).text)
                             .optJSONArray("tracks")
                         if (tracks != null) {
                             for (trackIndex in 0 until tracks.length()) {
