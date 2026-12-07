@@ -149,12 +149,40 @@ jobs:
           rm -rf "$HOME/.gradle/caches"
           gradle --no-daemon --refresh-dependencies clean make makePluginsJson --stacktrace
 
-      - name: Assemble repository files
+      - name: Assemble and verify repository files
+        env:
+          BUILD_SHA: ${{ github.sha }}
         run: |
-          mkdir -p dist
-          cp VidBox/build/*.cs3 dist/
-          cp build/plugins.json dist/
-          cp repo.json dist/
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+
+          package = next(Path("VidBox/build").glob("*.cs3"))
+          digest = hashlib.sha256(package.read_bytes()).hexdigest()
+          manifest_path = Path("build/plugins.json")
+          plugins = json.loads(manifest_path.read_text())
+          if len(plugins) != 1:
+              raise SystemExit(f"Expected exactly one plugin entry, got {len(plugins)}")
+          plugins[0]["fileHash"] = "sha256-" + digest
+          versioned_name = "VidBox-" + os.environ["BUILD_SHA"] + ".cs3"
+          plugins[0]["url"] = "https://raw.githubusercontent.com/metinyaldiz/kajubeach/builds/" + versioned_name
+          manifest_path.write_text(json.dumps(plugins, indent=4) + "\\n")
+
+          Path("dist").mkdir(exist_ok=True)
+          shutil.copy2(package, Path("dist") / versioned_name)
+          shutil.copy2(package, Path("dist") / "VidBox.cs3")
+          shutil.copy2(manifest_path, Path("dist") / "plugins.json")
+          shutil.copy2("repo.json", "dist/repo.json")
+
+          published_hash = hashlib.sha256((Path("dist") / versioned_name).read_bytes()).hexdigest()
+          if published_hash != plugins[0]["fileHash"].removeprefix("sha256-"):
+              raise SystemExit("Published package SHA-256 verification failed")
+          print("PACKAGE_SHA256_OK", published_hash)
+          print("VERSIONED_PLUGIN_URL", plugins[0]["url"])
+          PY
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
