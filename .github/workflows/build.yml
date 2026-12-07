@@ -159,6 +159,43 @@ jobs:
           print("VIDRIFT_STREAMS_OK", len(streams), "SUBTITLE_TRACKS", subtitle_count)
           PY
 
+      - name: Inspect VidBox search implementation
+        run: |
+          python - <<'PY'
+          import re
+          import urllib.request
+
+          base = "https://vidbox.wtf"
+          headers = {"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"}
+          def get(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  return response.read().decode("utf-8", "replace")
+
+          html = get(base + "/search?type=movie&query=Avatar&page=1")
+          scripts = re.findall(r'<script[^>]+src=["\\']([^"\\']+\\.js[^"\\']*)', html)
+          print("SEARCH_PAGE_HTML", len(html), "SCRIPT_COUNT", len(scripts))
+          for src in scripts:
+              if not src.startswith("http"):
+                  src = base + (src if src.startswith("/") else "/" + src)
+              try:
+                  js = get(src)
+              except Exception as error:
+                  print("SCRIPT_FETCH_FAILED", src, str(error))
+                  continue
+              if "search" not in src.lower() and not any(word in js.lower() for word in ("searchquery", "searchresults", "searchmovies", "searchtv")):
+                  continue
+              print("SEARCH_SCRIPT", src, "BYTES", len(js))
+              patterns = [
+                  r'.{0,180}(?:/api/|api/)[^"\\']{0,180}',
+                  r'.{0,180}(?:searchQuery|searchResults|searchMovies|searchTV|searchBy)[^"\\']{0,180}',
+                  r'.{0,180}fetch\\([^)]{0,240}',
+              ]
+              for pattern in patterns:
+                  for match in re.finditer(pattern, js, re.IGNORECASE):
+                      print("SEARCH_CODE", re.sub(r"\\s+", " ", match.group(0))[:500])
+          PY
+
       - name: Build plugin and repository index
         run: |
           rm -rf "$HOME/.gradle/caches"
