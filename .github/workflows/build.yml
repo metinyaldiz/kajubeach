@@ -173,7 +173,7 @@ jobs:
                   return response.read().decode("utf-8", "replace")
 
           html = get(base + "/search?type=movie&query=Avatar&page=1")
-          scripts = re.findall(r'<script[^>]+src=["\\']([^"\\']+\\.js[^"\\']*)', html)
+          scripts = [item.strip("\\\"'") for item in re.findall(r'src=([^ >]+\\.js[^ >]*)', html)]
           print("SEARCH_PAGE_HTML", len(html), "SCRIPT_COUNT", len(scripts))
           for src in scripts:
               if not src.startswith("http"):
@@ -187,9 +187,9 @@ jobs:
                   continue
               print("SEARCH_SCRIPT", src, "BYTES", len(js))
               patterns = [
-                  r'.{0,180}(?:/api/|api/)[^"\\']{0,180}',
-                  r'.{0,180}(?:searchQuery|searchResults|searchMovies|searchTV|searchBy)[^"\\']{0,180}',
-                  r'.{0,180}fetch\\([^)]{0,240}',
+                  r".{0,180}(?:/api/|api/)[^\\\"']{0,180}",
+                  r".{0,180}(?:searchQuery|searchResults|searchMovies|searchTV|searchBy)[^\\\"']{0,180}",
+                  r".{0,180}fetch\\([^)]{0,240}",
               ]
               for pattern in patterns:
                   for match in re.finditer(pattern, js, re.IGNORECASE):
