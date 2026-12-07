@@ -488,19 +488,9 @@ class VidBoxProvider : MainAPI() {
         for ((serverName, serverUrl) in serverUrls) {
             if (!seenServers.add(serverUrl)) continue
 
-            // Always expose every VidBox Select a Server entry in CloudStream's source list.
-            // These are embed-page entries, not proof of a directly playable media stream.
-            callback(newExtractorLink(
-                "VidBox",
-                "$serverName (Embed)",
-                serverUrl,
-                com.lagradost.cloudstream3.utils.ExtractorLinkType.VIDEO
-            ) {
-                referer = watchPageUrl
-                quality = com.lagradost.cloudstream3.utils.Qualities.Unknown.value
-                headers = watchHeaders
-            })
-            found = true
+            // An embed URL is an HTML player page, not a media stream.
+            // Never register it as VIDEO: doing so makes CloudStream parse HTML
+            // as a container and can trigger "Container parse unsupported" (3003).
             var serverProducedLink = false
             runCatching {
                 loadExtractor(serverUrl, watchPageUrl, subtitleCallback) { extracted ->
