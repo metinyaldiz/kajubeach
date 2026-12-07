@@ -274,4 +274,3 @@ class VidBoxProvider : MainAPI() {
         return results.values.toList()
     }
 }
-}
