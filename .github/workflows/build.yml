@@ -99,8 +99,13 @@ jobs:
           provider_page, status, _ = get(BASE + "/providers")
           if status != 200 or not provider_page:
               raise RuntimeError("VidBox providers page unavailable")
-          provider_ids = sorted(set(re.findall(r"watch_provider=(\\d+)", provider_page)))
-          print("VIDBOX_PROVIDER_PAGE_OK", len(provider_page), "IDS_IN_HTML", provider_ids)
+          provider_html = provider_page.decode("utf-8", "replace")
+          provider_ids = sorted(set(re.findall("watch_provider=([0-9]+)", provider_html)))
+          print("VIDBOX_PROVIDER_PAGE_OK", len(provider_html), "IDS_IN_HTML", provider_ids)
+          for href, inner in re.findall(r'<a[^>]+href=["\\']([^"\\']*watch_provider=[0-9]+[^"\\']*)["\\'][^>]*>(.*?)</a>', provider_html, re.I | re.S):
+              label = re.sub(r"<[^>]+>", " ", inner)
+              label = re.sub(r"\\s+", " ", label).strip()
+              print("VIDBOX_PROVIDER_LINK", label[:100], href[:300])
 
           search_checks = {
               "movie": ("Avatar", "search/movie"),
