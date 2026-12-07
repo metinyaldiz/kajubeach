@@ -35,7 +35,7 @@ jobs:
           gradle-version: '8.12'
           cache-disabled: true
 
-      - name: Smoke-test VidBox catalogue and Vidrift playback source
+      - name: Smoke-test VidBox catalogue routes
         run: |
           python - <<'PY'
           import json
@@ -46,7 +46,6 @@ jobs:
           UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
           TMDB_KEY = "ef311eb0b9b07b9c73e9fb0a732cc150"
           BASE = "https://vidbox.wtf"
-          PLAYER = "https://embed.vidrift.net"
 
           def get(url, extra_headers=None):
               headers = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
@@ -136,44 +135,61 @@ jobs:
               raise RuntimeError("TMDB returned no episodes")
           print("TMDB_EPISODES_OK", len(seasons), len(episodes))
 
-          embed_url = PLAYER + "/embed/tv/156484/" + str(season_number) + "/" + str(episodes[0]["episode_number"]) + "?autoplay=true"
-          embed_raw, status, _ = get(embed_url, {"Referer": BASE + "/watch/tv"})
-          if status != 200:
-              raise RuntimeError("Vidrift embed page failed")
-          embed_html = embed_raw.decode("utf-8", "replace")
-          marker = re.search(r"var embedMeta\s*=\s*", embed_html)
-          if not marker:
-              raise RuntimeError("Vidrift embedMeta missing")
-          meta, _ = json.JSONDecoder().raw_decode(embed_html[marker.end():])
-          streams = meta.get("orionStreams") or []
-          if not streams:
-              raise RuntimeError("Vidrift returned no Orion streams")
-          stream = streams[0]
-          media_url = urljoin(PLAYER + "/", stream.get("url") or stream.get("proxyUrl") or "")
-          if not media_url:
-              raise RuntimeError("Vidrift stream URL missing")
-          media_request = urllib.request.Request(media_url, headers={
-              "User-Agent": UA,
-              "Referer": embed_url,
-              "Origin": PLAYER,
-              "Range": "bytes=0-1023",
-          })
-          with urllib.request.urlopen(media_request, timeout=25) as response:
-              chunk = response.read(1024)
-              if response.status != 206 or "video/mp4" not in response.headers.get("Content-Type", "") or not chunk:
-                  raise RuntimeError("Vidrift MP4 range check failed")
-              print("VIDRIFT_MEDIA_OK", response.status, response.headers.get("Content-Type"), len(chunk))
+          PY
 
-          subtitle_count = 0
-          subtitle_path = stream.get("subtitleListUrl")
-          if subtitle_path:
-              subtitle_url = urljoin(PLAYER + "/", subtitle_path)
-              try:
-                  subtitle_raw, _, _ = get(subtitle_url, {"Referer": embed_url, "Origin": PLAYER})
-                  subtitle_count = len(json.loads(subtitle_raw).get("tracks", []))
-              except Exception:
-                  pass
-          print("VIDRIFT_STREAMS_OK", len(streams), "SUBTITLE_TRACKS", subtitle_count)
+      - name: Verify Rock playback for movie and TV
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python - <<'PY'
+          import asyncio
+          from playwright.async_api import async_playwright
+
+          CASES = [
+              ("movie", "https://vidrock.net/embed/movie/550?autoplay=true"),
+              ("tv", "https://vidrock.net/embed/tv/1399/1/1?autoplay=true&nextbutton=false&episodeselector=false"),
+          ]
+
+          async def main():
+              async with async_playwright() as p:
+                  browser = await p.chromium.launch(headless=True, args=[
+                      "--no-sandbox", "--autoplay-policy=no-user-gesture-required",
+                      "--disable-dev-shm-usage"
+                  ])
+                  context = await browser.new_context(ignore_https_errors=True)
+                  for media, url in CASES:
+                      page = await context.new_page()
+                      media_responses = []
+                      page.on("response", lambda r: media_responses.append(r.status)
+                              if ".m3u8" in r.url.lower() else None)
+                      response = await page.goto(url, wait_until="domcontentloaded", timeout=20000)
+                      await page.wait_for_timeout(5000)
+                      for frame in page.frames:
+                          try:
+                              await frame.evaluate("""() => document.querySelectorAll('video').forEach(v => {
+                                v.muted = true; const p = v.play(); if (p?.catch) p.catch(() => {});
+                              })""")
+                          except Exception:
+                              pass
+                      await page.wait_for_timeout(2500)
+                      videos = []
+                      for frame in page.frames:
+                          try:
+                              videos += await frame.evaluate("""() => Array.from(document.querySelectorAll('video')).map(v => ({
+                                readyState: v.readyState, paused: v.paused,
+                                duration: Number.isFinite(v.duration) ? v.duration : 0
+                              }))""")
+                          except Exception:
+                              pass
+                      playing = any(v["readyState"] >= 2 and not v["paused"] for v in videos)
+                      print("ROCK_PLAYBACK", media, response.status if response else None,
+                            "playing", playing, "videos", videos, "hls", media_responses)
+                      await page.close()
+                      if not playing or not any(200 <= status < 300 for status in media_responses):
+                          raise SystemExit("Rock playback failed for " + media)
+                  await browser.close()
+
+          asyncio.run(main())
           PY
 
       - name: Inspect VidBox search implementation
