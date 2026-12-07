@@ -4,10 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - "scripts/audit_vidbox_servers.py"
-      - ".github/workflows/server-audit.yml"
-      - "VidBox/src/main/kotlin/recloudstream/VidBoxProvider.kt"
 
 permissions:
   contents: read
