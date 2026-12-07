@@ -60,12 +60,58 @@ class VidBoxProvider : MainAPI() {
     private val idRegex = Regex("/tv/(\\d+)", RegexOption.IGNORE_CASE)
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val url = if (page <= 1) request.data else if (request.data.contains("?")) "${request.data}&page=$page" else "${request.data}?page=$page"
-        val doc = runCatching { app.get(url, headers = headers).document }.getOrNull()
-            ?: return newHomePageResponse(request, emptyList(), false)
-        val items = parseCards(doc)
-        return newHomePageResponse(request, items, items.isNotEmpty())
+        // VidBox search/category URLs are a JavaScript shell ("Loading..." in server HTML).
+        // Use TMDB's catalogue API for category data; IDs are TMDB IDs used by VidBox detail/player routes.
+        val category = request.name.lowercase()
+        val (path, query, type) = when {
+            "now playing" in category -> Triple("movie/now_playing", "region=US", TvType.Movie)
+            "trending movies" in category -> Triple("trending/movie/week", "", TvType.Movie)
+            category == "movies" -> Triple("movie/popular", "", TvType.Movie)
+            "trending tv" in category -> Triple("trending/tv/week", "", TvType.TvSeries)
+            category == "tv shows" -> Triple("tv/popular", "", TvType.TvSeries)
+            "latest k-drama" in category -> Triple("discover/tv", "with_origin_country=KR&sort_by=first_air_date.desc", TvType.TvSeries)
+            "popular asian drama" in category -> Triple("discover/tv", "with_origin_country=KR%7CJP%7CCN%7CTH&sort_by=popularity.desc", TvType.TvSeries)
+            "upcoming asian drama" in category -> Triple("discover/tv", "with_origin_country=KR%7CJP%7CCN%7CTH&first_air_date.gte=2026-12-07&sort_by=first_air_date.asc", TvType.TvSeries)
+            "asian drama" in category -> Triple("discover/tv", "with_origin_country=KR%7CJP%7CCN%7CTH&sort_by=first_air_date.desc", TvType.TvSeries)
+            category == "anime" -> Triple("discover/tv", "with_genres=16&with_original_language=ja&sort_by=popularity.desc", TvType.TvSeries)
+            "netflix" in category -> Triple("discover/tv", "with_watch_providers=8&watch_region=US&sort_by=popularity.desc", TvType.TvSeries)
+            "amazon prime" in category -> Triple("discover/tv", "with_watch_providers=9&watch_region=US&sort_by=popularity.desc", TvType.TvSeries)
+            "apple tv" in category -> Triple("discover/tv", "with_watch_providers=350&watch_region=US&sort_by=popularity.desc", TvType.TvSeries)
+            "disney" in category -> Triple("discover/tv", "with_watch_providers=337&watch_region=US&sort_by=popularity.desc", TvType.TvSeries)
+            "peacock" in category -> Triple("discover/tv", "with_watch_providers=386&watch_region=US&sort_by=popularity.desc", TvType.TvSeries)
+            category == "max" || category.contains("max shows") -> Triple("discover/tv", "with_watch_providers=1899&watch_region=US&sort_by=popularity.desc", TvType.TvSeries)
+            "indian movies" in category -> Triple("discover/movie", "with_origin_country=IN&sort_by=popularity.desc", TvType.Movie)
+            else -> Triple("trending/movie/week", "", TvType.Movie)
+        }
+
+        val url = "$tmdbBase/$path?api_key=$tmdbApiKey&language=en-US&page=$page" +
+            if (query.isNotBlank()) "&$query" else ""
+        val items = runCatching {
+            val json = JSONObject(app.get(url, headers = headers).text)
+            val results = json.optJSONArray("results") ?: return@runCatching emptyList<SearchResponse>()
+            buildList {
+                for (index in 0 until results.length()) {
+                    val item = results.optJSONObject(index) ?: continue
+                    val id = item.optInt("id", 0)
+                    if (id <= 0) continue
+                    val title = item.optString(if (type == TvType.Movie) "title" else "name")
+                        .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
+                    if (title.isBlank()) continue
+                    val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
+                    val detailPath = if (type == TvType.Movie) "movie" else "tv"
+                    add(newMovieSearchResponse(title, "$mainUrl/$detailPath/$id", type) {
+                        posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                    })
+                }
+            }
+        }.getOrElse { emptyList() }
+        val totalPages = runCatching {
+            JSONObject(app.get(url, headers = headers).text).optInt("total_pages", page)
+        }.getOrDefault(page)
+        return newHomePageResponse(request, items, page < totalPages)
     }
+
+    private val tmdbBase = "https://api.themoviedb.org/3"
 
     override suspend fun search(query: String, page: Int): SearchResponseList? {
         val q = URLEncoder.encode(query, "UTF-8")
