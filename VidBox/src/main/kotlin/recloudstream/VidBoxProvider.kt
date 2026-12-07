@@ -483,7 +483,8 @@ class VidBoxProvider : MainAPI() {
         // Rock was verified to play both the movie and TV fixtures in a browser.
         // CloudStream auto-starts the first extracted link; remaining servers are fallbacks.
         val serverUrls = if (isMovie) movieServerUrls(id, imdbId) else tvServerUrls(id, season, episode)
-        val seenServers = mutableSetOf(embedUrl)
+        val seenServers = mutableSetOf<String>()
+        var found = false
         for ((serverName, serverUrl) in serverUrls) {
             if (!seenServers.add(serverUrl)) continue
             var serverProducedLink = false
@@ -533,6 +534,9 @@ class VidBoxProvider : MainAPI() {
     private fun tvServerUrls(id: String, season: String, episode: String): List<Pair<String, String>> {
         val path = "$id/$season/$episode"
         return listOf(
+            // Rock was verified to play the TV fixture; Vidnest returned a valid HLS response.
+            "Rock" to "https://vidrock.net/embed/tv/$path?autoplay=true&nextbutton=false&episodeselector=false",
+            "Vidnest" to "https://vidnest.fun/tv/$path",
             "Premium" to "https://www.vidy.st/tv/$path?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true",
             "Echo" to "https://vidlink.pro/tv/$path?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/tv/$path?autoplay=true",
@@ -578,16 +582,14 @@ class VidBoxProvider : MainAPI() {
         )
     }
 
-            "Rock" to "https://vidrock.net/embed/movie/$id?autoplay=true",
     private fun movieServerUrls(id: String, imdbId: String): List<Pair<String, String>> {
         val sources = mutableListOf(
-            // VidBox's default provider order.
+            // Rock was verified to play the movie fixture.
+            "Rock" to "https://vidrock.net/embed/movie/$id?autoplay=true",
             "Premium" to "https://www.vidy.st/movie/$id?color=DC2626&autoplay=true",
             "Echo" to "https://vidlink.pro/movie/$id?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/movie/$id?autoplay=true",
             "Nxsha" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&sub=en",
-
-            // Extended TMDB providers.
             "Max" to "https://ythd.org/embed/$id",
             "Vidpro" to "https://vixsrc.to/movie/$id",
             "V2" to "https://vaplayer.ru/embed/movie/$id?autoplay=true",
@@ -606,8 +608,6 @@ class VidBoxProvider : MainAPI() {
             "111" to "https://111movies.net/movie/$id",
             "Jade" to "https://superflixapi.lifestyle/filme/$id",
             "French" to "https://frembed.uno/embed/movie/$id",
-
-            // Language-specific variants published in VidBox's provider configuration.
             "Spanish" to "https://nxsha.space/embed/movie/$id?lang=es&autoplay=true&sub=es",
             "Hindi" to "https://nxsha.space/embed/movie/$id?lang=hindi&autoplay=true",
             "Tamil" to "https://nxsha.space/embed/movie/$id?lang=tamil&autoplay=true",
@@ -628,8 +628,6 @@ class VidBoxProvider : MainAPI() {
             "Flicky" to "https://flicky.host/embed/movie/?id=$id",
             "Peachify" to "https://peachify.top/embed/movie/$id?autoplay=true&sub=English"
         )
-
-        // These two servers are explicitly IMDb-based in VidBox's source config.
         if (imdbId.startsWith("tt")) {
             sources.add("Primesrc" to "https://primesrc.me/embed/movie?imdb=$imdbId")
             sources.add("Xpass" to "https://play.xpass.top/e/movie/$imdbId")
