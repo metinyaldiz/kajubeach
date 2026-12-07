@@ -41,10 +41,11 @@ MEDIA_RE = re.compile(r"(?i)(\.m3u8|\.mpd|\.mp4|\.m4s|\.ts)(?:\?|$)|/manifest|/p
 async def inspect_site_flow(context):
     page = await context.new_page()
     result = {"test": "VidBox actual watch flow"}
-    requests = []
-    page.on("request", lambda req: requests.append({
-        "method": req.method, "url": req.url[:350]
-    }) if "/api/watch" in req.url or "/watch/" in req.url else None)
+    active = {"server": "", "responses": []}
+    page.on("response", lambda resp: active["responses"].append({
+        "status": resp.status, "url": resp.url[:350],
+        "type": resp.headers.get("content-type", "")[:100]
+    }) if MEDIA_RE.search(resp.url) or "video/" in resp.headers.get("content-type", "") else None)
     try:
         response = await page.goto(BASE + "/movie/" + MOVIE_ID, wait_until="domcontentloaded", timeout=12000)
         result["detail_http"] = response.status if response else None
@@ -54,39 +55,85 @@ async def inspect_site_flow(context):
         except Exception as e:
             result["play_clicked"] = False
             result["click_error"] = str(e)[:160]
-        await page.wait_for_timeout(1800)
-        result["url_after_click"] = page.url
-        result["opened_pages_after_click"] = [p.url for p in context.pages]
-
-        # Reproduce the site's session-start request used before /watch/movie.
+        await page.wait_for_timeout(1200)
         try:
-            start_result = await page.evaluate("""async ({id}) => {
+            result["watch_start_api"] = await page.evaluate("""async ({id}) => {
               const r = await fetch('/api/watch/start', {
-                method: 'POST',
-                headers: {'Content-Type':'application/json'},
+                method: 'POST', headers: {'Content-Type':'application/json'},
                 body: JSON.stringify({type:'movie', id, season:1, episode:1, context:'start', returnTo:'/movie/'+id})
               });
-              return {status:r.status, body:(await r.text()).slice(0,1200)};
+              return {status:r.status, body:(await r.text()).slice(0,500)};
             }""", {"id": MOVIE_ID})
-            result["watch_start_api"] = start_result
         except Exception as e:
-            result["watch_start_error"] = str(e)[:200]
-        try:
-            response = await page.goto(BASE + "/watch/movie", wait_until="domcontentloaded", timeout=12000)
-            result["watch_http"] = response.status if response else None
-        except Exception as e:
-            result["watch_error"] = str(e)[:200]
-        await page.wait_for_timeout(4500)
+            result["watch_start_error"] = str(e)[:160]
+        response = await page.goto(BASE + "/watch/movie", wait_until="domcontentloaded", timeout=12000)
+        result["watch_http"] = response.status if response else None
+        await page.wait_for_timeout(2500)
+        buttons = await page.locator("button").all_inner_texts()
+        excluded = {"Select a server", "Add server", "Add to Watchlist", "Download", "Filter", "Search", "More"}
+        names = []
+        for value in buttons:
+            name = value.strip()
+            if not name or name in excluded or name.lower().startswith("move "):
+                continue
+            if name not in names:
+                names.append(name)
+        result["server_buttons_found"] = names
+        ui_results = []
+        for name in names:
+            active["server"] = name
+            active["responses"] = []
+            try:
+                await page.get_by_role("button", name=name, exact=True).first.click(timeout=2500)
+                click_ok = True
+            except Exception as e:
+                click_ok = False
+                click_error = str(e)[:100]
+            await page.wait_for_timeout(3000)
+            for frame in page.frames:
+                try:
+                    await frame.evaluate("""() => document.querySelectorAll('video').forEach(v => {
+                      v.muted=true; const p=v.play(); if(p?.catch) p.catch(()=>{});
+                    })""")
+                except Exception:
+                    pass
+            await page.wait_for_timeout(900)
+            videos = []
+            for frame in page.frames:
+                try:
+                    videos.extend(await frame.evaluate("""() => Array.from(document.querySelectorAll('video')).map(v => ({
+                      src:v.currentSrc||v.src||'', readyState:v.readyState, paused:v.paused,
+                      error:v.error?.code||null, duration:Number.isFinite(v.duration)?Math.round(v.duration):null
+                    }))"""))
+                except Exception:
+                    pass
+            frame_urls = await page.locator("iframe").evaluate_all("(els) => els.map(x => x.src).filter(Boolean)")
+            media_ok = [r for r in active["responses"] if 200 <= r["status"] < 300]
+            playing = any(v["readyState"] >= 2 and not v["paused"] and v["src"] for v in videos)
+            if playing:
+                state = "PLAYING"
+            elif media_ok:
+                state = "STREAM_RESPONSE_OK"
+            elif any(r["status"] in (401,403,429,451) for r in active["responses"]):
+                state = "BLOCKED"
+            elif frame_urls:
+                state = "FRAME_ONLY"
+            else:
+                state = "NO_FRAME"
+            row = {
+                "server": name, "click_ok": click_ok, "result": state,
+                "frames": frame_urls[:8], "videos": videos[:4],
+                "media_responses": media_ok[:5]
+            }
+            if not click_ok:
+                row["click_error"] = click_error
+            ui_results.append(row)
+            print("SITE_SERVER_AUDIT", json.dumps(row, ensure_ascii=False), flush=True)
+        result["server_ui_summary"] = {}
+        for row in ui_results:
+            result["server_ui_summary"][row["result"]] = result["server_ui_summary"].get(row["result"], 0) + 1
+        result["server_ui_results"] = ui_results
         result["watch_url"] = page.url
-        result["page_state"] = await page.evaluate("""() => ({
-          title: document.title,
-          text: (document.body?.innerText || '').slice(0, 7000),
-          buttons: Array.from(document.querySelectorAll('button,[role=button]')).map(x => (x.innerText || x.getAttribute('aria-label') || '').trim()).filter(Boolean).slice(0,120),
-          selects: Array.from(document.querySelectorAll('select')).map(s => Array.from(s.options).map(o => o.textContent.trim())),
-          iframes: Array.from(document.querySelectorAll('iframe')).map(f => f.src).filter(Boolean),
-          videos: Array.from(document.querySelectorAll('video')).map(v => ({src:v.currentSrc||v.src||'',readyState:v.readyState,paused:v.paused}))
-        })""")
-        result["watch_requests"] = requests[:80]
     except Exception as e:
         result["error"] = str(e)[:240]
     finally:
