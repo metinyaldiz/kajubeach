@@ -33,8 +33,8 @@ def build_sources(block, media):
             out.append((name, url))
     return out
 
-movie_block = source_block("private fun movieServerUrls", "private fun tvServerUrls")
-tv_block = source_block("private fun tvServerUrls", "\n    private ")
+movie_block = source_block("private fun movieServerUrls", "private fun extractJsonObject")
+tv_block = source_block("private fun tvServerUrls", "private fun movieServerUrls")
 sources = [("movie", *x) for x in build_sources(movie_block, "movie")]
 sources += [("tv", *x) for x in build_sources(tv_block, "tv")]
 
