@@ -273,7 +273,7 @@ class VidBoxProvider : MainAPI() {
         val episode = Regex("[?&]episode=(\\d+)").find(data)?.groupValues?.getOrNull(1) ?: "1"
         val detailUrl = "$mainUrl/$mediaType/$id"
         val watchPageUrl = "$mainUrl/watch/$mediaType"
-        val returnTo = if (isMovie) detailUrl else "$detailUrl?season=$season&episode=$episode"
+        val returnTo = if (isMovie) "/movie/$id" else "/tv/$id?season=$season&episode=$episode"
         val watchHeaders = headers + mapOf("Referer" to detailUrl)
 
         // VidBox returns 404 for /watch/{type} until this session has been started.
@@ -366,11 +366,7 @@ class VidBoxProvider : MainAPI() {
             if (!seenServers.add(serverUrl)) continue
             runCatching {
                 loadExtractor(serverUrl, watchPageUrl, subtitleCallback) { extracted ->
-                    callback(newExtractorLink(extracted.source, "$serverName - ${extracted.name}", extracted.url, extracted.type) {
-                        referer = extracted.referer.ifBlank { serverUrl }
-                        quality = extracted.quality
-                        headers = extracted.headers
-                    })
+                    callback(extracted)
                     found = true
                 }
             }
@@ -390,11 +386,7 @@ class VidBoxProvider : MainAPI() {
             if (iframeUrl != null) {
                 runCatching {
                     loadExtractor(iframeUrl, hdmoviesUrl, subtitleCallback) { extracted ->
-                        callback(newExtractorLink(extracted.source, "Hdmovies - ${extracted.name}", extracted.url, extracted.type) {
-                            referer = extracted.referer.ifBlank { hdmoviesUrl }
-                            quality = extracted.quality
-                            headers = extracted.headers
-                        })
+                        callback(extracted)
                         found = true
                     }
                 }
