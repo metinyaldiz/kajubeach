@@ -87,6 +87,21 @@ jobs:
                                      payload.get("status_message", "empty results"))
               print("CATALOGUE_OK", label, len(results))
 
+          for media_type in ("movie", "tv"):
+              provider_url = "https://api.themoviedb.org/3/watch/providers/" + media_type + "?watch_region=US&language=en-US&api_key=" + TMDB_KEY
+              raw, _, _ = get(provider_url)
+              providers = json.loads(raw).get("results") or []
+              if not providers:
+                  raise RuntimeError("TMDB provider catalogue is empty for " + media_type)
+              compact = [{"id": p.get("provider_id"), "name": p.get("provider_name")} for p in providers]
+              print("TMDB_PROVIDER_SET", media_type, json.dumps(compact, ensure_ascii=False))
+
+          provider_page, status, _ = get(BASE + "/providers")
+          if status != 200 or not provider_page:
+              raise RuntimeError("VidBox providers page unavailable")
+          provider_ids = sorted(set(re.findall(r"watch_provider=(\\d+)", provider_page)))
+          print("VIDBOX_PROVIDER_PAGE_OK", len(provider_page), "IDS_IN_HTML", provider_ids)
+
           search_checks = {
               "movie": ("Avatar", "search/movie"),
               "tv": ("The 8 Show", "search/tv"),
