@@ -36,7 +36,6 @@ jobs:
           cache-disabled: true
 
       - name: Smoke-test VidBox catalogue and Vidrift playback source
-        continue-on-error: true
         run: |
           python - <<'PY'
           import json
@@ -61,6 +60,32 @@ jobs:
               if status != 200 or not body:
                   raise RuntimeError("VidBox route failed: " + path)
               print("VIDBOX_ROUTE_OK", path, status, len(body))
+
+          catalogue_checks = {
+              "Now Playing Movies": "movie/now_playing",
+              "Trending Movies": "trending/movie/week",
+              "Movies": "movie/popular",
+              "Trending TV Shows": "trending/tv/week",
+              "TV Shows": "tv/popular",
+              "Anime": "discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc",
+              "Netflix": "discover/tv?with_watch_providers=8&watch_region=US&sort_by=popularity.desc",
+              "Amazon Prime": "discover/tv?with_watch_providers=9&watch_region=US&sort_by=popularity.desc",
+              "Apple TV+": "discover/tv?with_watch_providers=350&watch_region=US&sort_by=popularity.desc",
+              "Disney+": "discover/tv?with_watch_providers=337&watch_region=US&sort_by=popularity.desc",
+              "Peacock": "discover/tv?with_watch_providers=386&watch_region=US&sort_by=popularity.desc",
+              "Max": "discover/tv?with_watch_providers=1899&watch_region=US&sort_by=popularity.desc",
+              "Indian Movies": "discover/movie?with_origin_country=IN&sort_by=popularity.desc",
+          }
+          for label, endpoint in catalogue_checks.items():
+              separator = "&" if "?" in endpoint else "?"
+              raw, _, _ = get("https://api.themoviedb.org/3/" + endpoint + separator +
+                              "api_key=" + TMDB_KEY + "&language=en-US&page=1")
+              payload = json.loads(raw)
+              results = payload.get("results") or []
+              if not results:
+                  raise RuntimeError(label + " catalogue returned zero results: " +
+                                     payload.get("status_message", "empty results"))
+              print("CATALOGUE_OK", label, len(results))
 
           details_raw, _, _ = get(
               "https://api.themoviedb.org/3/tv/156484?language=en-US&api_key=" + TMDB_KEY
@@ -92,7 +117,7 @@ jobs:
           if not streams:
               raise RuntimeError("Vidrift returned no Orion streams")
           stream = streams[0]
-          media_url = stream.get("url") or stream.get("proxyUrl")
+          media_url = urljoin(PLAYER + "/", stream.get("url") or stream.get("proxyUrl") or "")
           if not media_url:
               raise RuntimeError("Vidrift stream URL missing")
           media_request = urllib.request.Request(media_url, headers={
