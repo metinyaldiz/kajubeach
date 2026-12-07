@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 
 SOURCE = Path("VidBox/src/main/kotlin/recloudstream/VidBoxProvider.kt").read_text()
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-MOVIE_ID = "550"       # Fight Club
+MOVIE_ID = "550"  # fixed public movie fixture       # Fight Club
 IMDB_ID = "tt0137523"
 TV_ID, SEASON, EPISODE = "1399", "1", "1"  # Game of Thrones S1E1
 
