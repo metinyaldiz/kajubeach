@@ -2,6 +2,7 @@ package recloudstream
 
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -23,6 +24,8 @@ import java.util.Locale
 internal object VidBoxServerExtractors {
     private const val decryptApi = "https://enc-dec.app/api"
     private const val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+    private const val vixSrcBase = "https://vixsrc.to"
+    private val vixSrcCloudflare by lazy { CloudflareKiller() }
 
     suspend fun extract(
         serverName: String,
@@ -37,6 +40,8 @@ internal object VidBoxServerExtractors {
     ): Boolean {
         val host = runCatching { URI(serverUrl).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
         val apiResult = when {
+            host.contains("vixsrc.to") || serverName.equals("Vidpro", true) ->
+                runCatching { extractVixSrc(mediaType, id, season, episode, subtitleCallback, callback) }.getOrDefault(false)
             host.contains("vidlink.pro") || serverName.equals("Echo", true) ->
                 runCatching { extractVidLink(mediaType, id, season, episode, subtitleCallback, callback) }.getOrDefault(false)
             host.contains("vidfast") || serverName.equals("Vidfast", true) ->
@@ -56,6 +61,114 @@ internal object VidBoxServerExtractors {
         return runCatching {
             extractGenericPage(serverName, serverUrl, requestHeaders, subtitleCallback, callback, mutableSetOf(), 0)
         }.getOrDefault(false)
+    }
+
+    /**
+     * VidBox's "Vidpro" option is VixSrc. Its browser player uses blob URLs,
+     * so CloudStream must resolve the underlying HLS master playlist itself.
+     */
+    private suspend fun extractVixSrc(
+        mediaType: String,
+        id: String,
+        season: String,
+        episode: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (com.lagradost.cloudstream3.utils.ExtractorLink) -> Unit
+    ): Boolean {
+        val pageUrl = if (mediaType == "movie") "$vixSrcBase/movie/$id"
+            else "$vixSrcBase/tv/$id/$season/$episode"
+        val apiUrl = if (mediaType == "movie") "$vixSrcBase/api/movie/$id"
+            else "$vixSrcBase/api/tv/$id/$season/$episode"
+        val apiHeaders = mapOf(
+            "User-Agent" to userAgent,
+            "Accept" to "application/json",
+            "Referer" to "$vixSrcBase/",
+            "Origin" to vixSrcBase
+        )
+        val apiPayload = JSONObject(
+            app.get(apiUrl, headers = apiHeaders, interceptor = vixSrcCloudflare).text
+        )
+        val embedPath = apiPayload.optString("src").takeIf { it.isNotBlank() && it != "null" } ?: return false
+        val embedUrl = if (embedPath.startsWith("http")) embedPath else URI(vixSrcBase).resolve(embedPath).toString()
+        val embedHtml = app.get(
+            embedUrl,
+            headers = mapOf(
+                "User-Agent" to userAgent,
+                "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Referer" to pageUrl
+            ),
+            interceptor = vixSrcCloudflare
+        ).text
+
+        val token = Regex("""['"]token['"]\s*:\s*['"]([^'"]+)['"]""")
+            .find(embedHtml)?.groupValues?.getOrNull(1) ?: return false
+        val expires = Regex("""['"]expires['"]\s*:\s*['"]?([0-9]+)['"]?""")
+            .find(embedHtml)?.groupValues?.getOrNull(1) ?: return false
+        val asn = Regex("""['"]asn['"]\s*:\s*['"]([^'"]+)['"]""")
+            .find(embedHtml)?.groupValues?.getOrNull(1)
+        val playlistBase = Regex("""url\s*:\s*['"]([^'"]+)['"]""")
+            .find(embedHtml)?.groupValues?.getOrNull(1) ?: return false
+        val playlistRoot = if (playlistBase.startsWith("http")) playlistBase
+            else URI(embedUrl).resolve(playlistBase).toString()
+        val separator = if (playlistRoot.contains("?")) "&" else "?"
+        val language = Regex("""[?&]lang=([a-z]{2})""", RegexOption.IGNORE_CASE)
+            .find(embedUrl)?.groupValues?.getOrNull(1) ?: "en"
+        val playlistUrl = buildString {
+            append(playlistRoot).append(separator)
+            append("token=").append(URLEncoder.encode(token, "UTF-8"))
+            append("&expires=").append(URLEncoder.encode(expires, "UTF-8"))
+            append("&h=1&lang=").append(URLEncoder.encode(language, "UTF-8"))
+            if (!asn.isNullOrBlank()) append("&asn=").append(URLEncoder.encode(asn, "UTF-8"))
+        }
+        val playlistHeaders = mapOf(
+            "User-Agent" to userAgent,
+            "Accept" to "*/*",
+            "Referer" to embedUrl,
+            "Origin" to vixSrcBase
+        )
+        val masterPlaylist = app.get(
+            playlistUrl, headers = playlistHeaders, interceptor = vixSrcCloudflare
+        ).text
+        if (!masterPlaylist.trimStart().startsWith("#EXTM3U")) return false
+
+        val bestHeight = Regex("""RESOLUTION=\d+x(\d+)""")
+            .findAll(masterPlaylist)
+            .mapNotNull { it.groupValues.getOrNull(1)?.toIntOrNull() }
+            .maxOrNull() ?: 0
+        val quality = when {
+            bestHeight >= 2160 -> Qualities.P2160.value
+            bestHeight >= 1440 -> Qualities.P1440.value
+            bestHeight >= 1080 -> Qualities.P1080.value
+            bestHeight >= 720 -> Qualities.P720.value
+            bestHeight >= 480 -> Qualities.P480.value
+            else -> Qualities.Unknown.value
+        }
+
+        val subtitleRows = Regex("""#EXT-X-MEDIA:[^\r\n]*TYPE=SUBTITLES[^\r\n]*""").findAll(masterPlaylist)
+        for (row in subtitleRows) {
+            val line = row.value
+            val uri = Regex("""URI="([^"]+)"""").find(line)?.groupValues?.getOrNull(1) ?: continue
+            val label = Regex("""(?:NAME|LANGUAGE)="([^"]+)"""").find(line)?.groupValues?.getOrNull(1) ?: "Unknown"
+            val subtitlePlaylistUrl = URI(playlistUrl).resolve(uri).toString()
+            val subtitlePlaylist = runCatching {
+                app.get(subtitlePlaylistUrl, headers = playlistHeaders, interceptor = vixSrcCloudflare).text
+            }.getOrNull() ?: continue
+            val vttUrl = subtitlePlaylist.lineSequence().map { it.trim() }
+                .firstOrNull { it.startsWith("http") && it.contains(".vtt", true) } ?: continue
+            subtitleCallback(SubtitleFile(label, vttUrl))
+        }
+
+        callback(newExtractorLink(
+            "VidBox",
+            "Vidpro - VixSrc" + if (bestHeight > 0) " - " + bestHeight + "p" else "",
+            playlistUrl,
+            ExtractorLinkType.M3U8
+        ) {
+            referer = embedUrl
+            this.quality = quality
+            headers = playlistHeaders
+        })
+        return true
     }
 
     private suspend fun extractVidLink(
