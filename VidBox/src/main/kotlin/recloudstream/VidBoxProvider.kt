@@ -487,6 +487,20 @@ class VidBoxProvider : MainAPI() {
         var found = false
         for ((serverName, serverUrl) in serverUrls) {
             if (!seenServers.add(serverUrl)) continue
+
+            // Always expose every VidBox Select a Server entry in CloudStream's source list.
+            // These are embed-page entries, not proof of a directly playable media stream.
+            callback(newExtractorLink(
+                "VidBox",
+                "$serverName (Embed)",
+                serverUrl,
+                com.lagradost.cloudstream3.utils.ExtractorLinkType.VIDEO
+            ) {
+                referer = watchPageUrl
+                quality = com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+                headers = watchHeaders
+            })
+            found = true
             var serverProducedLink = false
             runCatching {
                 loadExtractor(serverUrl, watchPageUrl, subtitleCallback) { extracted ->
