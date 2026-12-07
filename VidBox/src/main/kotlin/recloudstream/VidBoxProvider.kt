@@ -45,7 +45,9 @@ class VidBoxProvider : MainAPI() {
         "$mainUrl/search?type=tv&watch_provider=8" to "Netflix",
         "$mainUrl/search?type=tv&watch_provider=9" to "Amazon Prime",
         "$mainUrl/search?type=tv&watch_provider=350" to "Apple TV+",
-        "$mainUrl/search?type=tv&watch_provider=Disney" to "Disney+",
+        "$mainUrl/search?type=tv&watch_provider=337" to "Disney+",
+        "$mainUrl/search?type=tv&watch_provider=386" to "Peacock",
+        "$mainUrl/search?type=tv&watch_provider=1899" to "Max",
         "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies"
     )
 
