@@ -86,6 +86,11 @@ async def inspect_site_flow(context):
             if name not in names:
                 names.append(name)
         result["server_buttons_found"] = names
+        try:
+            await page.get_by_text("Select a server", exact=True).first.click(timeout=2000)
+            await page.wait_for_timeout(250)
+        except Exception:
+            pass
         ui_results = []
         for name in names:
             active["server"] = name
