@@ -130,10 +130,11 @@ class VidBoxProvider : MainAPI() {
         page: Int,
         request: MainPageRequest
     ): HomePageResponse {
-        // Preserve the provider order used by VidBox: Netflix, Disney+, Apple TV+,
-        // Prime Video, Max, Hulu, Crunchyroll, History.
+        // Expose every provider ID embedded by VidBox, sorted by display name.
         val providers = VidBoxProviderCatalog.entries
             .filter { it.mediaType == mediaType }
+            .distinctBy { it.providerId }
+            .sortedBy { it.displayName.lowercase() }
 
         val providerPayload = JSONObject(
             app.get(
