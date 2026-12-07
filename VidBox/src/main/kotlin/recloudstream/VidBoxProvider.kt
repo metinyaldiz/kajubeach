@@ -14,6 +14,8 @@ import com.lagradost.cloudstream3.newEpisode
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newMovieSearchResponse
+import com.lagradost.cloudstream3.newMovieLoadResponse
+import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.toNewSearchResponseList
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -28,7 +30,24 @@ class VidBoxProvider : MainAPI() {
     override var name = "VidBox"
     override var lang = "en"
     override val hasMainPage = true
-    override val supportedTypes = setOf(TvType.TvSeries)
+    override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
+    override val mainPage = mainPageOf(
+        "$mainUrl/search?now_playing=true&type=movie" to "Now Playing Movies",
+        "$mainUrl/search?trending=true&type=movie" to "Trending Movies",
+        "$mainUrl/search?type=movie" to "Movies",
+        "$mainUrl/search?trending=true&type=tv" to "Trending TV Shows",
+        "$mainUrl/search?type=tv" to "TV Shows",
+        "$mainUrl/search/anime" to "Anime",
+        "$mainUrl/asian-drama/latest" to "Asian Drama - Latest",
+        "$mainUrl/asian-drama/latest-k-drama" to "Latest K-Drama",
+        "$mainUrl/asian-drama/popular" to "Popular Asian Drama",
+        "$mainUrl/asian-drama/upcoming" to "Upcoming Asian Drama",
+        "$mainUrl/search?type=tv&watch_provider=8" to "Netflix",
+        "$mainUrl/search?type=tv&watch_provider=9" to "Amazon Prime",
+        "$mainUrl/search?type=tv&watch_provider=350" to "Apple TV+",
+        "$mainUrl/search?type=tv&watch_provider=Disney" to "Disney+",
+        "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies"
+    )
 
     private val tmdbApiKey = "ef311eb0b9b07b9c73e9fb0a732cc150"
     private val vidriftBase = "https://embed.vidrift.net"
@@ -39,17 +58,17 @@ class VidBoxProvider : MainAPI() {
     private val idRegex = Regex("/tv/(\\d+)", RegexOption.IGNORE_CASE)
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val url = if (page <= 1) "$mainUrl/home" else "$mainUrl/search?type=tv&page=$page"
-        val doc = runCatching { app.get(url, headers = headers).document }.getOrNull() ?: return newHomePageResponse(emptyList(), false)
+        val url = if (page <= 1) request.data else if (request.data.contains("?")) "${request.data}&page=$page" else "${request.data}?page=$page"
+        val doc = runCatching { app.get(url, headers = headers).document }.getOrNull()
+            ?: return newHomePageResponse(request, emptyList(), false)
         val items = parseCards(doc)
-        if (items.isEmpty()) return newHomePageResponse(emptyList(), false)
-        return newHomePageResponse(listOf(HomePageList("TV Shows", items, true)), false)
+        return newHomePageResponse(request, items, items.isNotEmpty())
     }
 
     override suspend fun search(query: String, page: Int): SearchResponseList? {
         val q = URLEncoder.encode(query, "UTF-8")
         val doc = runCatching {
-            app.get("$mainUrl/search?type=tv&query=$q&page=$page", headers = headers).document
+            app.get("$mainUrl/search?query=$q&page=$page", headers = headers).document
         }.getOrNull() ?: return emptyList<SearchResponse>().toNewSearchResponseList()
         return parseCards(doc).toNewSearchResponseList()
     }
@@ -227,25 +246,28 @@ class VidBoxProvider : MainAPI() {
 
     private fun parseCards(doc: Document): List<SearchResponse> {
         val results = linkedMapOf<String, SearchResponse>()
-        for (a in doc.select("a[href*='/tv/']")) {
+        for (a in doc.select("a[href*='/tv/'], a[href*='/movie/']")) {
             val href = a.absUrl("href").ifBlank { a.attr("href") }
-            val id = idRegex.find(href)?.groupValues?.getOrNull(1) ?: continue
-            if (results.containsKey(id)) continue
+            val isMovie = href.contains("/movie/")
+            val id = Regex(if (isMovie) "/movie/(\\d+)" else "/tv/(\\d+)", RegexOption.IGNORE_CASE)
+                .find(href)?.groupValues?.getOrNull(1) ?: continue
+            val key = (if (isMovie) "movie" else "tv") + id
+            if (results.containsKey(key)) continue
             val card = a.parents().firstOrNull { it.selectFirst("img") != null && it.text().length < 700 } ?: a
             val image = card.selectFirst("img")
-            val title = card.selectFirst("h1,h2,h3,h4")?.text()?.trim()
-                ?.takeIf { it.isNotBlank() }
+            val title = card.selectFirst("h1,h2,h3,h4")?.text()?.trim()?.takeIf { it.isNotBlank() }
                 ?: a.text().trim().takeIf { it.isNotBlank() }
-                ?: image?.attr("alt")?.takeIf { it.isNotBlank() }
-                ?: continue
+                ?: image?.attr("alt")?.takeIf { it.isNotBlank() } ?: continue
             val poster = image?.let {
-                listOf("src", "data-src", "data-lazy-src").map { key -> it.attr(key) }
+                listOf("src", "data-src", "data-lazy-src", "data-original").map { key -> it.attr(key) }
                     .firstOrNull { value -> value.isNotBlank() && !value.startsWith("data:") }
             }
-            results[id] = newMovieSearchResponse(title, "$mainUrl/tv/$id", TvType.TvSeries) {
+            val itemUrl = "$mainUrl/${if (isMovie) "movie" else "tv"}/$id"
+            results[key] = newMovieSearchResponse(title, itemUrl, if (isMovie) TvType.Movie else TvType.TvSeries) {
                 posterUrl = poster
             }
         }
         return results.values.toList()
     }
+}
 }
