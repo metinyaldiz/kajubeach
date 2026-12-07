@@ -114,11 +114,19 @@ class VidBoxProvider : MainAPI() {
 
     private val tmdbBase = "https://api.themoviedb.org/3"
 
+    // CloudStream's template and older app code call search(query).
+    // Keep that entry point, and expose pagination for newer app builds as well.
+    override suspend fun search(query: String): List<SearchResponse>? {
+        return searchResults(query, 1)
+    }
+
     override suspend fun search(query: String, page: Int): SearchResponseList? {
+        return searchResults(query, page).toNewSearchResponseList()
+    }
+
+    private suspend fun searchResults(query: String, page: Int): List<SearchResponse> {
         val cleanedQuery = query.trim()
-        if (cleanedQuery.isBlank()) {
-            return emptyList<SearchResponse>().toNewSearchResponseList()
-        }
+        if (cleanedQuery.isBlank()) return emptyList()
 
         val encodedQuery = URLEncoder.encode(cleanedQuery, "UTF-8")
         val movieUrl = "$tmdbBase/search/movie?api_key=$tmdbApiKey&language=en-US&query=$encodedQuery&page=$page&include_adult=false"
@@ -127,7 +135,7 @@ class VidBoxProvider : MainAPI() {
         val movieJson = JSONObject(app.get(movieUrl, headers = headers).text)
         val tvJson = JSONObject(app.get(tvUrl, headers = headers).text)
 
-        val results = buildList<SearchResponse> {
+        return buildList<SearchResponse> {
             fun addResults(payload: JSONObject, type: TvType) {
                 val items = payload.optJSONArray("results") ?: return
                 for (index in 0 until items.length()) {
@@ -138,18 +146,23 @@ class VidBoxProvider : MainAPI() {
                         .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
                     if (title.isBlank()) continue
                     val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
-                    val detailPath = if (type == TvType.Movie) "movie" else "tv"
-                    add(newMovieSearchResponse(title, "$mainUrl/$detailPath/$id", type) {
-                        posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                    })
+                    val detailUrl = "$mainUrl/${if (type == TvType.Movie) "movie" else "tv"}/$id"
+                    val response = if (type == TvType.Movie) {
+                        newMovieSearchResponse(title, detailUrl, TvType.Movie) {
+                            posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                        }
+                    } else {
+                        newTvSeriesSearchResponse(title, detailUrl, TvType.TvSeries) {
+                            posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                        }
+                    }
+                    add(response)
                 }
             }
 
             addResults(movieJson, TvType.Movie)
             addResults(tvJson, TvType.TvSeries)
         }
-
-        return results.toNewSearchResponseList()
     }
 
     override suspend fun load(url: String): LoadResponse? {
