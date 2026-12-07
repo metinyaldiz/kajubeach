@@ -125,7 +125,7 @@ internal object VidBoxServerExtractors {
             "Origin" to vixSrcBase
         )
         val masterPlaylist = app.get(
-            playlistUrl, headers = playlistHeaders, interceptor = vixSrcCloudflare
+            playlistUrl, headers = playlistHeaders
         ).text
         if (!masterPlaylist.trimStart().startsWith("#EXTM3U")) return false
 
