@@ -1,16 +1,14 @@
 import asyncio
 import json
 import re
-import sys
 from pathlib import Path
-from urllib.parse import urlparse
 from playwright.async_api import async_playwright
 
 SOURCE = Path("VidBox/src/main/kotlin/recloudstream/VidBoxProvider.kt").read_text()
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-MOVIE_ID = "550"  # fixed public movie fixture       # Fight Club
-IMDB_ID = "tt0137523"
-TV_ID, SEASON, EPISODE = "1399", "1", "1"  # Game of Thrones S1E1
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+BASE = "https://vidbox.wtf"
+MOVIE_ID, IMDB_ID = "550", "tt0137523"
+TV_ID, SEASON, EPISODE = "1399", "1", "1"
 
 def source_block(start, end):
     a = SOURCE.index(start)
@@ -26,103 +24,131 @@ def build_sources(block, media):
         url = url.replace("$imdbId", IMDB_ID)
         url = url.replace("$season", SEASON).replace("$episode", EPISODE)
         url = url.replace("$path", f"{TV_ID}/{SEASON}/{EPISODE}")
-        if "$" in url:
+        if "$" in url or not url.startswith("https://"):
             continue
         if url not in seen:
             seen.add(url)
             out.append((name, url))
     return out
 
-movie_block = source_block("private fun movieServerUrls", "private fun extractJsonObject")
 tv_block = source_block("private fun tvServerUrls", "private fun movieServerUrls")
+movie_block = source_block("private fun movieServerUrls", "private fun extractJsonObject")
 sources = [("movie", *x) for x in build_sources(movie_block, "movie")]
 sources += [("tv", *x) for x in build_sources(tv_block, "tv")]
 
 MEDIA_RE = re.compile(r"(?i)(\.m3u8|\.mpd|\.mp4|\.m4s|\.ts)(?:\?|$)|/manifest|/playlist|/stream")
-async def inspect(page, name, media, url):
-    events = []
-    def on_response(resp):
-        u = resp.url
-        if MEDIA_RE.search(u) or "video/" in (resp.headers.get("content-type", "")):
-            events.append({
-                "status": resp.status, "url": u[:450],
-                "type": resp.headers.get("content-type", "")[:100]
-            })
-    page.on("response", on_response)
-    nav_status, nav_error = None, None
+
+async def inspect_site_flow(context):
+    page = await context.new_page()
+    result = {"test": "VidBox site Play flow"}
     try:
-        response = await page.goto(url, wait_until="domcontentloaded", timeout=12000)
-        nav_status = response.status if response else None
+        response = await page.goto(BASE + "/movie/" + MOVIE_ID, wait_until="domcontentloaded", timeout=12000)
+        result["detail_http"] = response.status if response else None
+        try:
+            await page.get_by_text("Play", exact=True).first.click(timeout=5000)
+            result["play_clicked"] = True
+        except Exception as e:
+            result["play_clicked"] = False
+            result["click_error"] = str(e)[:160]
+        await page.wait_for_timeout(4500)
+        result["watch_url"] = page.url
+        result["page_state"] = await page.evaluate("""() => ({
+          title: document.title,
+          text: (document.body?.innerText || '').slice(0, 5000),
+          buttons: Array.from(document.querySelectorAll('button,[role=button]')).map(x => (x.innerText || x.getAttribute('aria-label') || '').trim()).filter(Boolean).slice(0,100),
+          selects: Array.from(document.querySelectorAll('select')).map(s => Array.from(s.options).map(o => o.textContent.trim())),
+          iframes: Array.from(document.querySelectorAll('iframe')).map(f => f.src).filter(Boolean)
+        })""")
     except Exception as e:
-        nav_error = str(e)[:180]
-    await page.wait_for_timeout(4500)
-    # Try the player controls in each frame; the browser is launched with autoplay enabled.
-    try:
+        result["error"] = str(e)[:240]
+    finally:
+        await page.close()
+    print("SITE_PLAYER_FLOW", json.dumps(result, ensure_ascii=False), flush=True)
+    return result
+
+async def inspect(context, media, name, url, semaphore):
+    async with semaphore:
+        page = await context.new_page()
+        events = []
+        page.on("response", lambda resp: events.append({
+            "status": resp.status,
+            "url": resp.url[:400],
+            "type": resp.headers.get("content-type", "")[:100]
+        }) if MEDIA_RE.search(resp.url) or "video/" in resp.headers.get("content-type", "") else None)
+        nav_status, nav_error = None, None
+        try:
+            response = await page.goto(url, wait_until="domcontentloaded", timeout=10000)
+            nav_status = response.status if response else None
+        except Exception as e:
+            nav_error = str(e)[:160]
+        await page.wait_for_timeout(2200)
         for frame in page.frames:
             try:
-                await frame.evaluate("""() => {
-                  document.querySelectorAll('video').forEach(v => { v.muted=true; const p=v.play(); if(p?.catch) p.catch(()=>{}); });
-                }""")
+                await frame.evaluate("""() => document.querySelectorAll('video').forEach(v => {
+                  v.muted=true; const p=v.play(); if(p?.catch) p.catch(()=>{});
+                })""")
             except Exception:
                 pass
-    except Exception:
-        pass
-    await page.wait_for_timeout(2500)
-    videos = []
-    for frame in page.frames:
+        await page.wait_for_timeout(1800)
+        videos = []
+        for frame in page.frames:
+            try:
+                videos.extend(await frame.evaluate("""() => Array.from(document.querySelectorAll('video')).map(v => ({
+                  src: v.currentSrc || v.src || '', readyState: v.readyState,
+                  paused: v.paused, error: v.error?.code || null,
+                  duration: Number.isFinite(v.duration) ? Math.round(v.duration) : null
+                }))"""))
+            except Exception:
+                pass
+        good = [e for e in events if 200 <= e["status"] < 300]
+        playing = any(v["readyState"] >= 2 and not v["paused"] and v["src"] for v in videos)
+        if playing:
+            status = "PLAYING"
+        elif good:
+            status = "STREAM_RESPONSE_OK"
+        elif nav_status in (401, 403, 407, 429, 451):
+            status = "BLOCKED"
+        elif nav_status and 200 <= nav_status < 300:
+            status = "PLAYER_PAGE_ONLY"
+        else:
+            status = "FAILED"
         try:
-            data = await frame.evaluate("""() => Array.from(document.querySelectorAll('video')).map(v => ({
-              src: v.currentSrc || v.src || '',
-              readyState: v.readyState, networkState: v.networkState,
-              paused: v.paused, error: v.error?.code || null,
-              duration: Number.isFinite(v.duration) ? Math.round(v.duration) : null
-            }))""")
-            videos.extend(data)
+            title = (await page.title())[:100]
         except Exception:
-            continue
-    good_media = [e for e in events if 200 <= e["status"] < 300]
-    playing = any(v["readyState"] >= 2 and not v["paused"] and v["src"] for v in videos)
-    if playing:
-        result = "PLAYING"
-    elif good_media:
-        result = "STREAM_RESPONSE_OK"
-    elif nav_status in (401, 403, 407, 429, 451):
-        result = "BLOCKED"
-    elif nav_status and 200 <= nav_status < 300:
-        result = "PLAYER_PAGE_ONLY"
-    else:
-        result = "FAILED"
-    title = ""
-    try:
-        title = (await page.title())[:120]
-    except Exception:
-        pass
-    return {
-        "media": media, "server": name, "result": result, "http": nav_status,
-        "final_url": page.url[:400], "title": title, "videos": videos[:5],
-        "media_responses": good_media[:8], "error": nav_error
-    }
+            title = ""
+        row = {
+            "media": media, "server": name, "result": status, "http": nav_status,
+            "final_url": page.url[:300], "title": title, "videos": videos[:4],
+            "media_responses": good[:5], "error": nav_error
+        }
+        await page.close()
+        print("SERVER_AUDIT", json.dumps(row, ensure_ascii=False), flush=True)
+        return row
 
 async def main():
     print("AUDIT_SOURCE_COUNT", len(sources), flush=True)
-    print("AUDIT_TARGETS", "Fight Club (movie 550)", "Game of Thrones S1E1 (tv 1399/1/1)", flush=True)
+    print("AUDIT_FIXTURES", "Fight Club (movie 550)", "Game of Thrones S1E1 (tv 1399/1/1)", flush=True)
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True, args=[
-            "--no-sandbox", "--autoplay-policy=no-user-gesture-required",
-            "--disable-dev-shm-usage"
+            "--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--disable-dev-shm-usage"
         ])
-        context = await browser.new_context(user_agent=UA, ignore_https_errors=True)
-        await context.route("**/*", lambda route: route.abort() if route.request.resource_type in ("font",) else route.continue_())
-        page = await context.new_page()
+        context = await browser.new_context(
+            user_agent=UA, ignore_https_errors=True,
+            extra_http_headers={"Referer": BASE + "/watch/movie"}
+        )
+        await context.route("**/*", lambda route: route.abort() if route.request.resource_type == "font" else route.continue_())
+        site_flow = await inspect_site_flow(context)
+        semaphore = asyncio.Semaphore(4)
+        results = await asyncio.gather(*[
+            inspect(context, media, name, url, semaphore) for media, name, url in sources
+        ])
         counts = {}
-        results = []
-        for media, name, url in sources:
-            row = await inspect(page, name, media, url)
-            results.append(row)
+        for row in results:
             counts[row["result"]] = counts.get(row["result"], 0) + 1
-            print("SERVER_AUDIT", json.dumps(row, ensure_ascii=False), flush=True)
         print("SERVER_AUDIT_SUMMARY", json.dumps(counts, ensure_ascii=False), flush=True)
-        Path("server-audit-results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+        Path("server-audit-results.json").write_text(json.dumps({
+            "site_flow": site_flow, "summary": counts, "results": results
+        }, indent=2, ensure_ascii=False))
         await browser.close()
 
 if __name__ == "__main__":
