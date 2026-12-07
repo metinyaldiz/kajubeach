@@ -86,28 +86,29 @@ class VidBoxProvider : MainAPI() {
 
         val url = "$tmdbBase/$path?api_key=$tmdbApiKey&language=en-US&page=$page" +
             if (query.isNotBlank()) "&$query" else ""
-        val items = runCatching {
-            val json = JSONObject(app.get(url, headers = headers).text)
-            val results = json.optJSONArray("results") ?: return@runCatching emptyList<SearchResponse>()
-            buildList {
-                for (index in 0 until results.length()) {
-                    val item = results.optJSONObject(index) ?: continue
-                    val id = item.optInt("id", 0)
-                    if (id <= 0) continue
-                    val title = item.optString(if (type == TvType.Movie) "title" else "name")
-                        .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
-                    if (title.isBlank()) continue
-                    val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
-                    val detailPath = if (type == TvType.Movie) "movie" else "tv"
-                    add(newMovieSearchResponse(title, "$mainUrl/$detailPath/$id", type) {
-                        posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                    })
-                }
+        val catalogueResponse = app.get(url, headers = headers)
+        val catalogueJson = JSONObject(catalogueResponse.text)
+        if (catalogueJson.has("success") && !catalogueJson.optBoolean("success", true)) {
+            throw IllegalStateException("TMDB catalogue error: " + catalogueJson.optString("status_message"))
+        }
+        val results = catalogueJson.optJSONArray("results")
+            ?: throw IllegalStateException("TMDB catalogue response has no results array")
+        val items = buildList<SearchResponse> {
+            for (index in 0 until results.length()) {
+                val item = results.optJSONObject(index) ?: continue
+                val id = item.optInt("id", 0)
+                if (id <= 0) continue
+                val title = item.optString(if (type == TvType.Movie) "title" else "name")
+                    .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
+                if (title.isBlank()) continue
+                val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
+                val detailPath = if (type == TvType.Movie) "movie" else "tv"
+                add(newMovieSearchResponse(title, "$mainUrl/$detailPath/$id", type) {
+                    posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                })
             }
-        }.getOrElse { emptyList() }
-        val totalPages = runCatching {
-            JSONObject(app.get(url, headers = headers).text).optInt("total_pages", page)
-        }.getOrDefault(page)
+        }
+        val totalPages = catalogueJson.optInt("total_pages", page)
         return newHomePageResponse(request, items, page < totalPages)
     }
 
