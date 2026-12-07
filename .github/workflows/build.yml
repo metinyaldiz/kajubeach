@@ -173,7 +173,7 @@ jobs:
                   return response.read().decode("utf-8", "replace")
 
           html = get(base + "/search?type=movie&query=Avatar&page=1")
-          scripts = [item.strip("\\\"'") for item in re.findall(r'src=([^ >]+\\.js[^ >]*)', html)]
+          scripts = re.findall(r"src=\"([^\"]+\\.js[^\"]*)\"", html)
           print("SEARCH_PAGE_HTML", len(html), "SCRIPT_COUNT", len(scripts))
           for src in scripts:
               if not src.startswith("http"):
@@ -183,17 +183,13 @@ jobs:
               except Exception as error:
                   print("SCRIPT_FETCH_FAILED", src, str(error))
                   continue
-              if "search" not in src.lower() and not any(word in js.lower() for word in ("searchquery", "searchresults", "searchmovies", "searchtv")):
+              if "search" not in src.lower() and "search" not in js.lower():
                   continue
               print("SEARCH_SCRIPT", src, "BYTES", len(js))
-              patterns = [
-                  r".{0,180}(?:/api/|api/)[^\\\"']{0,180}",
-                  r".{0,180}(?:searchQuery|searchResults|searchMovies|searchTV|searchBy)[^\\\"']{0,180}",
-                  r".{0,180}fetch\\([^)]{0,240}",
-              ]
-              for pattern in patterns:
-                  for match in re.finditer(pattern, js, re.IGNORECASE):
-                      print("SEARCH_CODE", re.sub(r"\\s+", " ", match.group(0))[:500])
+              for token in ("/api/", "api/", "search", "query", "fetch("):
+                  positions = [m.start() for m in re.finditer(re.escape(token), js, re.IGNORECASE)]
+                  for pos in positions[:12]:
+                      print("SEARCH_CODE", token, js[max(0, pos-180):pos+320].replace("\\n", " ")[:500])
           PY
 
       - name: Build plugin and repository index
