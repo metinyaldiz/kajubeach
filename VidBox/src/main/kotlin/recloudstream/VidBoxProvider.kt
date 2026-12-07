@@ -62,7 +62,6 @@ class VidBoxProvider : MainAPI() {
     )
 
     private val tmdbApiKey = "ef311eb0b9b07b9c73e9fb0a732cc150"
-    private val vidriftBase = "https://embed.vidrift.net"
     private val headers = mapOf(
         "User-Agent" to "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
         "Accept-Language" to "en-US,en;q=0.9"
@@ -475,82 +474,14 @@ class VidBoxProvider : MainAPI() {
         }
         runCatching { app.get(watchPageUrl, headers = watchHeaders) }
 
-        val embedUrl = if (isMovie) {
-            "$vidriftBase/embed/movie/$id?autoplay=true"
-        } else {
-            "$vidriftBase/embed/tv/$id/$season/$episode?autoplay=true"
-        }
-        val playerHeaders = headers + mapOf(
-            "Referer" to watchPageUrl,
-            "Origin" to vidriftBase,
-            "x-embed-parent" to mainUrl
-        )
-        // The embed endpoint is fetched with the watch-page referer, but media and
-        // subtitle requests must carry the embed page as Referer (same as browser playback).
-        val streamHeaders = playerHeaders + mapOf("Referer" to embedUrl)
-        var found = false
-
-        // Vidrift may expose the Orion stream list directly; relative URLs must be resolved.
-        val embedHtml = runCatching {
-            app.get(embedUrl, headers = playerHeaders).text
-        }.getOrNull()
-        val embedJson = embedHtml?.let { extractJsonObject(it, "var embedMeta") }
-        val meta = embedJson?.let { runCatching { JSONObject(it) }.getOrNull() }
-        val streams = meta?.optJSONArray("orionStreams")
-        if (streams != null) {
-            for (index in 0 until streams.length()) {
-                val stream = streams.optJSONObject(index) ?: continue
-                val rawStreamUrl = stream.optString("url").takeIf { it.isNotBlank() && it != "null" }
-                    ?: stream.optString("proxyUrl").takeIf { it.isNotBlank() && it != "null" }
-                    ?: continue
-                val streamUrl = runCatching { URI(embedUrl).resolve(rawStreamUrl).toString() }.getOrDefault(rawStreamUrl)
-                if (!streamUrl.startsWith("http")) continue
-                val provider = stream.optString("provider").ifBlank { "Vidrift" }
-                val label = stream.optString("name").ifBlank { provider }
-                val streamType = stream.optString("type").lowercase()
-                val linkType = if (streamType == "mp4") ExtractorLinkType.VIDEO else ExtractorLinkType.M3U8
-
-                callback(newExtractorLink(name, "Vidrift - $label", streamUrl, linkType) {
-                    referer = embedUrl
-                    quality = Qualities.Unknown.value
-                    headers = streamHeaders
-                })
-                found = true
-
-                val subtitlePath = stream.optString("subtitleListUrl")
-                if (subtitlePath.isNotBlank() && subtitlePath != "null") {
-                    val subtitleUrl = runCatching { URI(embedUrl).resolve(subtitlePath).toString() }
-                        .getOrDefault(subtitlePath)
-                    runCatching {
-                        val tracks = JSONObject(app.get(subtitleUrl, headers = streamHeaders).text)
-                            .optJSONArray("tracks")
-                        if (tracks != null) {
-                            for (trackIndex in 0 until tracks.length()) {
-                                val track = tracks.optJSONObject(trackIndex) ?: continue
-                                val rawTrackUrl = track.optString("url")
-                                if (rawTrackUrl.isBlank()) continue
-                                val trackUrl = runCatching { URI(subtitleUrl).resolve(rawTrackUrl).toString() }
-                                    .getOrDefault(rawTrackUrl)
-                                if (!trackUrl.startsWith("http")) continue
-                                val language = track.optString("label")
-                                    .ifBlank { track.optString("lang").ifBlank { "Unknown" } }
-                                subtitleCallback(SubtitleFile(language, trackUrl))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         // Some VidBox providers require IMDb rather than TMDB IDs.
         val externalIdsUrl = "$tmdbBase/$mediaType/$id/external_ids?api_key=$tmdbApiKey"
         val imdbId = runCatching {
             JSONObject(app.get(externalIdsUrl, headers = headers).text).optString("imdb_id")
         }.getOrNull().orEmpty()
 
-        // VidBox's primary server order comes first; extra providers follow.
-        // CloudStream auto-starts the first extracted link and keeps all other
-        // successfully extracted links available in the source selector.
+        // Rock was verified to play both the movie and TV fixtures in a browser.
+        // CloudStream auto-starts the first extracted link; remaining servers are fallbacks.
         val serverUrls = if (isMovie) movieServerUrls(id, imdbId) else tvServerUrls(id, season, episode)
         val seenServers = mutableSetOf(embedUrl)
         for ((serverName, serverUrl) in serverUrls) {
@@ -597,11 +528,12 @@ class VidBoxProvider : MainAPI() {
         return found
     }
 
+            "Rock" to "https://vidrock.net/embed/tv/$path?autoplay=true&nextbutton=false&episodeselector=false",
+            "Vidnest" to "https://vidnest.fun/tv/$path",
     private fun tvServerUrls(id: String, season: String, episode: String): List<Pair<String, String>> {
         val path = "$id/$season/$episode"
         return listOf(
             "Premium" to "https://www.vidy.st/tv/$path?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true",
-            "4K" to "$vidriftBase/embed/tv/$path?autoplay=true",
             "Echo" to "https://vidlink.pro/tv/$path?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/tv/$path?autoplay=true",
             "Nxsha" to "https://nxsha.space/embed/tv/$path?lang=en&autoplay=true&sub=en",
@@ -610,14 +542,12 @@ class VidBoxProvider : MainAPI() {
             "V2" to "https://vaplayer.ru/embed/tv/$path?autoplay=true",
             "Vidspark" to "https://vidnest.pro/tv/$path?autoplay=true",
             "Vidcore" to "https://vidcore.net/tv/$path?autoPlay=true&sub=en",
-            "Rock" to "https://vidrock.net/embed/tv/$path?autoplay=true&nextbutton=false&episodeselector=false",
             "Primesrc" to "https://primesrc.me/embed/tv?tmdb=$id&season=$season&episode=$episode",
             "2Embed" to "https://www.2embed.stream/embed/tv/$path",
             "Cinemaos" to "https://cinemaos.tech/player/$path",
             "Prime" to "https://nxsha.space/embed/tv/$path?lang=en&autoplay=true&one_server=true&server=OrVid-%5BMulti-Lang%5D",
             "Netflix" to "https://nxsha.space/embed/tv/$path?lang=en&autoplay=true&one_server=true&server=ZetPly-%5BMulti-Lang%5D",
             "Hotstar" to "https://nxsha.space/embed/tv/$path?lang=en&autoplay=true&one_server=true&server=QsPly-%5BMulti-Lang%5D",
-            "Vidnest" to "https://vidnest.fun/tv/$path",
             "Tongo" to "https://www.nontongo.win/embed/tv/$path",
             "Mplay" to "https://rozgarlelo.modiplay.xyz/embed/tmdb/tv?id=$id&s=$season&e=$episode",
             "Xpass" to "https://play.xpass.top/e/tv/$path",
@@ -648,11 +578,11 @@ class VidBoxProvider : MainAPI() {
         )
     }
 
+            "Rock" to "https://vidrock.net/embed/movie/$id?autoplay=true",
     private fun movieServerUrls(id: String, imdbId: String): List<Pair<String, String>> {
         val sources = mutableListOf(
             // VidBox's default provider order.
             "Premium" to "https://www.vidy.st/movie/$id?color=DC2626&autoplay=true",
-            "4K" to "$vidriftBase/embed/movie/$id?autoplay=true",
             "Echo" to "https://vidlink.pro/movie/$id?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/movie/$id?autoplay=true",
             "Nxsha" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&sub=en",
@@ -663,7 +593,6 @@ class VidBoxProvider : MainAPI() {
             "V2" to "https://vaplayer.ru/embed/movie/$id?autoplay=true",
             "Vidspark" to "https://vidnest.pro/movie/$id?autoplay=true",
             "Vidcore" to "https://vidcore.net/movie/$id?autoPlay=true&sub=en",
-            "Rock" to "https://vidrock.net/embed/movie/$id?autoplay=true",
             "2Embed" to "https://2embed.stream/embed/movie/$id",
             "Cinemaos" to "https://cinemaos.tech/player/$id",
             "Prime" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&one_server=true&server=OrVid-%5BMulti-Lang%5D",
@@ -671,7 +600,6 @@ class VidBoxProvider : MainAPI() {
             "Hotstar" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&one_server=true&server=QsPly-%5BMulti-Lang%5D",
             "Vidnest" to "https://vidnest.fun/movie/$id",
             "Tongo" to "https://www.NontonGo.win/embed/movie/$id",
-            "Echo" to "https://vidlink.pro/movie/$id?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Mplay" to "https://rozgarlelo.modiplay.xyz/embed/tmdb/movie?id=$id",
             "Bravo" to "https://moviesapi.vip/movie/$id",
             "Vidking" to "https://www.vidking.net/embed/movie/$id?autoplay=true",
