@@ -543,8 +543,6 @@ class VidBoxProvider : MainAPI() {
         return found
     }
 
-            "Rock" to "https://vidrock.net/embed/tv/$path?autoplay=true&nextbutton=false&episodeselector=false",
-            "Vidnest" to "https://vidnest.fun/tv/$path",
     private fun tvServerUrls(id: String, season: String, episode: String): List<Pair<String, String>> {
         val path = "$id/$season/$episode"
         return listOf(
