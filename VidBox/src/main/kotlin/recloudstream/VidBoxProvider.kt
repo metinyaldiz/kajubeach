@@ -74,55 +74,50 @@ class VidBoxProvider : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val id = idRegex.find(url)?.groupValues?.getOrNull(1) ?: return null
-        val doc = runCatching { app.get("$mainUrl/tv/$id", headers = headers).document }.getOrNull() ?: return null
+        val isMovie = url.contains("/movie/")
+        val id = Regex(if (isMovie) "/movie/(\\d+)" else "/tv/(\\d+)", RegexOption.IGNORE_CASE)
+            .find(url)?.groupValues?.getOrNull(1) ?: return null
+        val canonicalUrl = "$mainUrl/${if (isMovie) "movie" else "tv"}/$id"
+        val doc = runCatching { app.get(canonicalUrl, headers = headers).document }.getOrNull() ?: return null
         val title = doc.selectFirst("h1")?.text()?.trim()
-            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim()
-            ?: return null
+            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim() ?: return null
         val plot = doc.selectFirst("meta[name=description]")?.attr("content")
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
-
-        val episodes = mutableListOf<com.lagradost.cloudstream3.Episode>()
-        val details = runCatching {
-            JSONObject(app.get(
-                "https://api.themoviedb.org/3/tv/$id?language=en-US&api_key=$tmdbApiKey",
-                headers = headers
-            ).text)
-        }.getOrNull()
-        val seasons = details?.optJSONArray("seasons")
-        if (seasons != null) {
-            for (index in 0 until seasons.length()) {
-                val seasonInfo = seasons.optJSONObject(index) ?: continue
-                val season = seasonInfo.optInt("season_number", 0)
-                if (season <= 0) continue
-                val seasonJson = runCatching {
-                    JSONObject(app.get(
-                        "https://api.themoviedb.org/3/tv/$id/season/$season?language=en-US&api_key=$tmdbApiKey",
-                        headers = headers
-                    ).text)
-                }.getOrNull() ?: continue
-                val seasonEpisodes = seasonJson.optJSONArray("episodes") ?: continue
-                for (episodeIndex in 0 until seasonEpisodes.length()) {
-                    val episodeInfo = seasonEpisodes.optJSONObject(episodeIndex) ?: continue
-                    val episode = episodeInfo.optInt("episode_number", 0)
-                    if (episode <= 0) continue
-                    val episodeName = episodeInfo.optString("name").ifBlank { "Episode $episode" }
-                    val stillPath = episodeInfo.optString("still_path").takeIf {
-                        it.isNotBlank() && it != "null"
-                    }
-                    val overview = episodeInfo.optString("overview").takeIf { it.isNotBlank() }
-                    episodes.add(newEpisode("$mainUrl/tv/$id?season=$season&episode=$episode") {
-                        name = episodeName
-                        this.season = season
-                        this.episode = episode
-                        this.description = overview
-                        this.posterUrl = stillPath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                    })
-                }
+        if (isMovie) {
+            return newMovieLoadResponse(title, canonicalUrl, TvType.Movie, canonicalUrl) {
+                posterUrl = poster
+                this.plot = plot
             }
         }
 
-        return newTvSeriesLoadResponse(title, "$mainUrl/tv/$id", TvType.TvSeries, episodes) {
+        val episodes = mutableListOf<com.lagradost.cloudstream3.Episode>()
+        val details = runCatching {
+            JSONObject(app.get("https://api.themoviedb.org/3/tv/$id?language=en-US&api_key=$tmdbApiKey", headers = headers).text)
+        }.getOrNull()
+        val seasons = details?.optJSONArray("seasons")
+        if (seasons != null) for (index in 0 until seasons.length()) {
+            val seasonInfo = seasons.optJSONObject(index) ?: continue
+            val season = seasonInfo.optInt("season_number", 0)
+            if (season <= 0) continue
+            val seasonJson = runCatching {
+                JSONObject(app.get("https://api.themoviedb.org/3/tv/$id/season/$season?language=en-US&api_key=$tmdbApiKey", headers = headers).text)
+            }.getOrNull() ?: continue
+            val seasonEpisodes = seasonJson.optJSONArray("episodes") ?: continue
+            for (episodeIndex in 0 until seasonEpisodes.length()) {
+                val episodeInfo = seasonEpisodes.optJSONObject(episodeIndex) ?: continue
+                val episode = episodeInfo.optInt("episode_number", 0)
+                if (episode <= 0) continue
+                val stillPath = episodeInfo.optString("still_path").takeIf { it.isNotBlank() && it != "null" }
+                episodes.add(newEpisode("$canonicalUrl?season=$season&episode=$episode") {
+                    name = episodeInfo.optString("name").ifBlank { "Episode $episode" }
+                    this.season = season
+                    this.episode = episode
+                    this.description = episodeInfo.optString("overview").takeIf { it.isNotBlank() }
+                    this.posterUrl = stillPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                })
+            }
+        }
+        return newTvSeriesLoadResponse(title, canonicalUrl, TvType.TvSeries, episodes) {
             posterUrl = poster
             this.plot = plot
         }
@@ -134,10 +129,12 @@ class VidBoxProvider : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (com.lagradost.cloudstream3.utils.ExtractorLink) -> Unit
     ): Boolean {
-        val id = idRegex.find(data)?.groupValues?.getOrNull(1) ?: return false
+        val isMovie = data.contains("/movie/")
+        val id = Regex(if (isMovie) "/movie/(\\d+)" else "/tv/(\\d+)", RegexOption.IGNORE_CASE)
+            .find(data)?.groupValues?.getOrNull(1) ?: return false
         val season = Regex("[?&]season=(\\d+)").find(data)?.groupValues?.getOrNull(1) ?: "1"
         val episode = Regex("[?&]episode=(\\d+)").find(data)?.groupValues?.getOrNull(1) ?: "1"
-        val embedUrl = "$vidriftBase/embed/tv/$id/$season/$episode?autoplay=true"
+        val embedUrl = if (isMovie) "$vidriftBase/embed/movie/$id?autoplay=true" else "$vidriftBase/embed/tv/$id/$season/$episode?autoplay=true"
         val playerHeaders = headers + mapOf(
             "Referer" to embedUrl,
             "Origin" to vidriftBase
@@ -195,7 +192,12 @@ class VidBoxProvider : MainAPI() {
         }
 
         if (!found) {
-            val fallbacks = listOf(
+            val fallbacks = if (isMovie) listOf(
+                "https://vidfast.vc/movie/$id?autoplay=true",
+                "https://vidlink.pro/movie/$id?autoplay=true",
+                "https://www.vidy.st/movie/$id?autoplay=true",
+                "https://nxsha.space/embed/movie/$id?autoplay=true"
+            ) else listOf(
                 "https://vidfast.vc/tv/$id/$season/$episode?autoplay=true",
                 "https://vidlink.pro/tv/$id/$season/$episode?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
                 "https://www.vidy.st/tv/$id/$season/$episode?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true",
