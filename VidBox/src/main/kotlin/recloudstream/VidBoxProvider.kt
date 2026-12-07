@@ -37,23 +37,23 @@ class VidBoxProvider : MainAPI() {
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
     override val mainPage = mainPageOf(
-        "$mainUrl/search?now_playing=true&type=movie" to "Now Playing Movies",
-        "$mainUrl/search?trending=true&type=movie" to "Trending Movies",
-        "$mainUrl/search?type=movie" to "Movies",
-        "$mainUrl/search?trending=true&type=tv" to "Trending TV Shows",
-        "$mainUrl/search?type=tv" to "TV Shows",
-        "$mainUrl/search/anime" to "Anime",
-        "$mainUrl/asian-drama/latest" to "Asian Drama - Latest",
-        "$mainUrl/asian-drama/latest-k-drama" to "Latest K-Drama",
-        "$mainUrl/asian-drama/popular" to "Popular Asian Drama",
-        "$mainUrl/asian-drama/upcoming" to "Upcoming Asian Drama",
-        "$mainUrl/search?type=tv&watch_provider=8" to "Netflix",
-        "$mainUrl/search?type=tv&watch_provider=9" to "Amazon Prime",
-        "$mainUrl/search?type=tv&watch_provider=350" to "Apple TV+",
-        "$mainUrl/search?type=tv&watch_provider=337" to "Disney+",
-        "$mainUrl/search?type=tv&watch_provider=386" to "Peacock",
-        "$mainUrl/search?type=tv&watch_provider=1899" to "Max",
-        "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies"
+        *(
+            listOf(
+                "$mainUrl/search?now_playing=true&type=movie" to "Now Playing Movies",
+                "$mainUrl/search?trending=true&type=movie" to "Trending Movies",
+                "$mainUrl/search?type=movie" to "Movies",
+                "$mainUrl/search?trending=true&type=tv" to "Trending TV Shows",
+                "$mainUrl/search?type=tv" to "TV Shows",
+                "$mainUrl/search/anime" to "Anime",
+                "$mainUrl/asian-drama/latest" to "Asian Drama - Latest",
+                "$mainUrl/asian-drama/latest-k-drama" to "Latest K-Drama",
+                "$mainUrl/asian-drama/popular" to "Popular Asian Drama",
+                "$mainUrl/asian-drama/upcoming" to "Upcoming Asian Drama",
+                "$mainUrl/search?type=movie&with_original_language=hi" to "Indian Movies"
+            ) + VidBoxProviderCatalog.entries.map { provider ->
+                "$mainUrl/search?type=${provider.mediaType}&watch_provider=${provider.providerId}" to provider.categoryName
+            }
+        ).toTypedArray()
     )
 
     private val tmdbApiKey = "ef311eb0b9b07b9c73e9fb0a732cc150"
@@ -68,7 +68,15 @@ class VidBoxProvider : MainAPI() {
         // VidBox search/category URLs are a JavaScript shell ("Loading..." in server HTML).
         // Use TMDB's catalogue API for category data; IDs are TMDB IDs used by VidBox detail/player routes.
         val category = request.name.lowercase()
-        val (path, query, type) = when {
+        val providerPage = VidBoxProviderCatalog.entries.firstOrNull { it.categoryName == request.name }
+        val (path, query, type) = providerPage?.let { provider ->
+            val providerType = if (provider.mediaType == "movie") TvType.Movie else TvType.TvSeries
+            Triple(
+                "discover/${provider.mediaType}",
+                "with_watch_providers=${provider.providerId}&watch_region=US&sort_by=popularity.desc",
+                providerType
+            )
+        } ?: when {
             "now playing" in category -> Triple("movie/now_playing", "region=US", TvType.Movie)
             "trending movies" in category -> Triple("trending/movie/week", "", TvType.Movie)
             category == "movies" -> Triple("movie/popular", "", TvType.Movie)
