@@ -87,6 +87,21 @@ jobs:
                                      payload.get("status_message", "empty results"))
               print("CATALOGUE_OK", label, len(results))
 
+          search_checks = {
+              "movie": ("Avatar", "search/movie"),
+              "tv": ("The 8 Show", "search/tv"),
+          }
+          for label, (query, endpoint) in search_checks.items():
+              from urllib.parse import quote
+              search_url = ("https://api.themoviedb.org/3/" + endpoint +
+                            "?api_key=" + TMDB_KEY + "&language=en-US&query=" +
+                            quote(query) + "&page=1&include_adult=false")
+              raw, _, _ = get(search_url)
+              results = json.loads(raw).get("results") or []
+              if not results:
+                  raise RuntimeError(label + " search returned zero results for " + query)
+              print("SEARCH_OK", label, len(results), query)
+
           details_raw, _, _ = get(
               "https://api.themoviedb.org/3/tv/156484?language=en-US&api_key=" + TMDB_KEY
           )
