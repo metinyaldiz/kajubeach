@@ -2,7 +2,6 @@ package recloudstream
 
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.app
-import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -25,7 +24,6 @@ internal object VidBoxServerExtractors {
     private const val decryptApi = "https://enc-dec.app/api"
     private const val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
     private const val vixSrcBase = "https://vixsrc.to"
-    private val vixSrcCloudflare by lazy { CloudflareKiller() }
 
     suspend fun extract(
         serverName: String,
@@ -86,7 +84,7 @@ internal object VidBoxServerExtractors {
             "Origin" to vixSrcBase
         )
         val apiPayload = JSONObject(
-            app.get(apiUrl, headers = apiHeaders, interceptor = vixSrcCloudflare).text
+            app.get(apiUrl, headers = apiHeaders).text
         )
         val embedPath = apiPayload.optString("src").takeIf { it.isNotBlank() && it != "null" } ?: return false
         val embedUrl = if (embedPath.startsWith("http")) embedPath else URI(vixSrcBase).resolve(embedPath).toString()
@@ -97,17 +95,17 @@ internal object VidBoxServerExtractors {
                 "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Referer" to pageUrl
             ),
-            interceptor = vixSrcCloudflare
         ).text
 
+        val masterConfig = embedHtml.substringAfter("masterPlaylist", embedHtml).take(2000)
         val token = Regex("""['"]token['"]\s*:\s*['"]([^'"]+)['"]""")
-            .find(embedHtml)?.groupValues?.getOrNull(1) ?: return false
+            .find(masterConfig)?.groupValues?.getOrNull(1) ?: return false
         val expires = Regex("""['"]expires['"]\s*:\s*['"]?([0-9]+)['"]?""")
-            .find(embedHtml)?.groupValues?.getOrNull(1) ?: return false
+            .find(masterConfig)?.groupValues?.getOrNull(1) ?: return false
         val asn = Regex("""['"]asn['"]\s*:\s*['"]([^'"]+)['"]""")
-            .find(embedHtml)?.groupValues?.getOrNull(1)
+            .find(masterConfig)?.groupValues?.getOrNull(1)
         val playlistBase = Regex("""url\s*:\s*['"]([^'"]+)['"]""")
-            .find(embedHtml)?.groupValues?.getOrNull(1) ?: return false
+            .find(masterConfig)?.groupValues?.getOrNull(1) ?: return false
         val playlistRoot = if (playlistBase.startsWith("http")) playlistBase
             else URI(embedUrl).resolve(playlistBase).toString()
         val separator = if (playlistRoot.contains("?")) "&" else "?"
@@ -151,7 +149,7 @@ internal object VidBoxServerExtractors {
             val label = Regex("""(?:NAME|LANGUAGE)="([^"]+)"""").find(line)?.groupValues?.getOrNull(1) ?: "Unknown"
             val subtitlePlaylistUrl = URI(playlistUrl).resolve(uri).toString()
             val subtitlePlaylist = runCatching {
-                app.get(subtitlePlaylistUrl, headers = playlistHeaders, interceptor = vixSrcCloudflare).text
+                app.get(subtitlePlaylistUrl, headers = playlistHeaders).text
             }.getOrNull() ?: continue
             val vttUrl = subtitlePlaylist.lineSequence().map { it.trim() }
                 .firstOrNull { it.startsWith("http") && it.contains(".vtt", true) } ?: continue
