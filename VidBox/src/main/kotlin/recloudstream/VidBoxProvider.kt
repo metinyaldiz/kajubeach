@@ -536,15 +536,16 @@ class VidBoxProvider : MainAPI() {
     private fun tvServerUrls(id: String, season: String, episode: String): List<Pair<String, String>> {
         val path = "$id/$season/$episode"
         return listOf(
-            // Rock was verified to play the TV fixture; Vidnest returned a valid HLS response.
+            // Keep Rock first for TV until the VixSrc TV path has its own device-side verification.
             "Rock" to "https://vidrock.net/embed/tv/$path?autoplay=true&nextbutton=false&episodeselector=false",
+            "Vidpro" to "https://vixsrc.to/tv/$path",
+            "4K" to "https://embed.vidrift.net/embed/tv/$path?autoplay=true",
             "Vidnest" to "https://vidnest.fun/tv/$path",
             "Premium" to "https://www.vidy.st/tv/$path?color=DC2626&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true&autoplay=true",
             "Echo" to "https://vidlink.pro/tv/$path?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/tv/$path?autoplay=true",
             "Nxsha" to "https://nxsha.space/embed/tv/$path?lang=en&autoplay=true&sub=en",
             "Max" to "https://ythd.org/embed/$id/$season-$episode",
-            "Vidpro" to "https://vixsrc.to/tv/$path",
             "V2" to "https://vaplayer.ru/embed/tv/$path?autoplay=true",
             "Vidspark" to "https://vidnest.pro/tv/$path?autoplay=true",
             "Vidcore" to "https://vidcore.net/tv/$path?autoPlay=true&sub=en",
@@ -586,14 +587,16 @@ class VidBoxProvider : MainAPI() {
 
     private fun movieServerUrls(id: String, imdbId: String): List<Pair<String, String>> {
         val sources = mutableListOf(
-            // Rock was verified to play the movie fixture.
+            // VixSrc is the first server verified on both Clayface and Brand New Day.
+            "Vidpro" to "https://vixsrc.to/movie/$id",
             "Rock" to "https://vidrock.net/embed/movie/$id?autoplay=true",
+            // VidBox's "4K" option is its VidRift player.
+            "4K" to "https://embed.vidrift.net/embed/movie/$id?autoplay=true",
             "Premium" to "https://www.vidy.st/movie/$id?color=DC2626&autoplay=true",
             "Echo" to "https://vidlink.pro/movie/$id?primaryColor=white&secondaryColor=white&iconColor=white&title=false&poster=true&autoplay=true",
             "Vidfast" to "https://vidfast.vc/movie/$id?autoplay=true",
             "Nxsha" to "https://nxsha.space/embed/movie/$id?lang=en&autoplay=true&sub=en",
             "Max" to "https://ythd.org/embed/$id",
-            "Vidpro" to "https://vixsrc.to/movie/$id",
             "V2" to "https://vaplayer.ru/embed/movie/$id?autoplay=true",
             "Vidspark" to "https://vidnest.pro/movie/$id?autoplay=true",
             "Vidcore" to "https://vidcore.net/movie/$id?autoPlay=true&sub=en",
