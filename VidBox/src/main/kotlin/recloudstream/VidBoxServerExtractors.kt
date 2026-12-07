@@ -2,6 +2,7 @@ package recloudstream
 
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
@@ -255,11 +256,25 @@ internal object VidBoxServerExtractors {
         }
 
         if (depth < 2) {
-            document.select("iframe[src],iframe[data-src]").take(4).forEach { frame ->
+            document.select("iframe[src],iframe[data-src]").take(8).forEach { frame ->
                 val raw = frame.attr("src").ifBlank { frame.attr("data-src") }
                 val frameUrl = absoluteUrl(pageUrl, raw) ?: return@forEach
                 if (frameUrl == pageUrl || frameUrl.startsWith("javascript:")) return@forEach
-                if (extractGenericPage(serverName, frameUrl, pageHeaders, subtitleCallback, callback, visited, depth + 1)) {
+
+                // Let CloudStream's full extractor registry handle nested player hosts first.
+                // VidBox embeds often wrap the actual provider in one or two iframe layers.
+                var extractorFound = false
+                runCatching {
+                    loadExtractor(frameUrl, pageUrl, subtitleCallback) { extracted ->
+                        callback(extracted)
+                        extractorFound = true
+                    }
+                }
+                if (extractorFound) {
+                    found = true
+                } else if (extractGenericPage(
+                    serverName, frameUrl, pageHeaders, subtitleCallback, callback, visited, depth + 1
+                )) {
                     found = true
                 }
             }
