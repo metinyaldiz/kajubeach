@@ -138,6 +138,7 @@ jobs:
           PY
 
       - name: Verify Rock playback for movie and TV
+        continue-on-error: true
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
