@@ -1,0 +1,22 @@
+[
+    {
+        "iconUrl": "https://www.google.com/s2/favicons?domain=vidbox.wtf&sz=%size%",
+        "fileHash": "sha256-488aba8c68179df8f04a7c9b41caaf0d44020eaab8e8d47690faecd689a8d7df",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/metinyaldiz/kajubeach",
+        "fileSize": 92010,
+        "status": 3,
+        "authors": [
+            "Metin"
+        ],
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "version": 4,
+        "internalName": "VidBox",
+        "description": "VidBox movies, TV series and catalogue provider",
+        "url": "https://raw.githubusercontent.com/metinyaldiz/kajubeach/builds/VidBox-511fef6617f4692624aa0f2c42245560942cc567.cs3",
+        "name": "VidBox"
+    }
+]
