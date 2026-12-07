@@ -130,10 +130,10 @@ class VidBoxProvider : MainAPI() {
         page: Int,
         request: MainPageRequest
     ): HomePageResponse {
+        // Preserve the provider order used by VidBox: Netflix, Disney+, Apple TV+,
+        // Prime Video, Max, Hulu, Crunchyroll, History.
         val providers = VidBoxProviderCatalog.entries
             .filter { it.mediaType == mediaType }
-            .distinctBy { it.providerId }
-            .sortedBy { it.displayName.lowercase() }
 
         val providerPayload = JSONObject(
             app.get(
@@ -157,12 +157,16 @@ class VidBoxProvider : MainAPI() {
         val start = (page - 1).coerceAtLeast(0) * pageSize
         val pageProviders = providers.drop(start).take(pageSize)
         val items = pageProviders.map { provider ->
-            newTvSeriesSearchResponse(
-                provider.displayName,
-                "$mainUrl/provider/$mediaType/${provider.providerId}",
-                TvType.TvSeries
-            ) {
-                posterUrl = logoById[provider.providerId]
+            val providerUrl = "$mainUrl/provider/$mediaType/${provider.providerId}"
+            val providerLogo = logoById[provider.providerId]
+            if (mediaType == "movie") {
+                newMovieSearchResponse(provider.displayName, providerUrl, TvType.Movie) {
+                    posterUrl = providerLogo
+                }
+            } else {
+                newTvSeriesSearchResponse(provider.displayName, providerUrl, TvType.TvSeries) {
+                    posterUrl = providerLogo
+                }
             }
         }
         return newHomePageResponse(request, items, start + pageProviders.size < providers.size)
