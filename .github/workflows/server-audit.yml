@@ -1,0 +1,37 @@
+name: Audit VidBox playback servers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/audit_vidbox_servers.py"
+      - ".github/workflows/server-audit.yml"
+      - "VidBox/src/main/kotlin/recloudstream/VidBoxProvider.kt"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Open and test every configured VidBox server
+        run: python scripts/audit_vidbox_servers.py
+      - name: Upload playback audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidbox-server-playback-audit
+          path: server-audit-results.json
+          if-no-files-found: warn
