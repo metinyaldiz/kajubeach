@@ -104,9 +104,14 @@ class VidBoxProvider : MainAPI() {
                 if (title.isBlank()) continue
                 val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
                 val detailPath = if (type == TvType.Movie) "movie" else "tv"
-                add(newMovieSearchResponse(title, "$mainUrl/$detailPath/$id", type) {
-                    posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                })
+                val detailUrl = "$mainUrl/$detailPath/$id"
+                val posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                val response = if (type == TvType.Movie) {
+                    newMovieSearchResponse(title, detailUrl, TvType.Movie) { this.posterUrl = posterUrl }
+                } else {
+                    newTvSeriesSearchResponse(title, detailUrl, TvType.TvSeries) { this.posterUrl = posterUrl }
+                }
+                add(response)
             }
         }
         val totalPages = catalogueJson.optInt("total_pages", page)
@@ -133,36 +138,70 @@ class VidBoxProvider : MainAPI() {
         val movieUrl = "$tmdbBase/search/movie?api_key=$tmdbApiKey&language=en-US&query=$encodedQuery&page=$page&include_adult=false"
         val tvUrl = "$tmdbBase/search/tv?api_key=$tmdbApiKey&language=en-US&query=$encodedQuery&page=$page&include_adult=false"
 
-        val movieJson = JSONObject(app.get(movieUrl, headers = headers).text)
-        val tvJson = JSONObject(app.get(tvUrl, headers = headers).text)
-
         return buildList<SearchResponse> {
-            fun addResults(payload: JSONObject, type: TvType) {
+            val seen = mutableSetOf<String>()
+
+            fun addNativeResults(payload: JSONObject) {
+                val items = payload.optJSONArray("data") ?: return
+                for (index in 0 until items.length()) {
+                    val item = items.optJSONObject(index) ?: continue
+                    val mediaType = item.optString("media_type").lowercase()
+                    val type = when (mediaType) {
+                        "movie" -> TvType.Movie
+                        "tv", "series" -> TvType.TvSeries
+                        else -> continue
+                    }
+                    val id = item.optInt("id", 0)
+                    if (id <= 0) continue
+                    val key = "${mediaType}:$id"
+                    if (!seen.add(key)) continue
+                    val title = item.optString(if (type == TvType.Movie) "title" else "name")
+                        .ifBlank { item.optString("title").ifBlank { item.optString("name") } }
+                    if (title.isBlank()) continue
+                    val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
+                        ?: item.optString("poster").takeIf { it.startsWith("/") }
+                    val detailUrl = "$mainUrl/${if (type == TvType.Movie) "movie" else "tv"}/$id"
+                    val poster = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                    add(if (type == TvType.Movie) {
+                        newMovieSearchResponse(title, detailUrl, TvType.Movie) { posterUrl = poster }
+                    } else {
+                        newTvSeriesSearchResponse(title, detailUrl, TvType.TvSeries) { posterUrl = poster }
+                    })
+                }
+            }
+
+            fun addTmdbResults(payload: JSONObject, type: TvType) {
                 val items = payload.optJSONArray("results") ?: return
                 for (index in 0 until items.length()) {
                     val item = items.optJSONObject(index) ?: continue
                     val id = item.optInt("id", 0)
                     if (id <= 0) continue
+                    val key = "${if (type == TvType.Movie) "movie" else "tv"}:$id"
+                    if (!seen.add(key)) continue
                     val title = item.optString(if (type == TvType.Movie) "title" else "name")
                         .ifBlank { item.optString("original_name").ifBlank { item.optString("original_title") } }
                     if (title.isBlank()) continue
                     val posterPath = item.optString("poster_path").takeIf { it.startsWith("/") }
                     val detailUrl = "$mainUrl/${if (type == TvType.Movie) "movie" else "tv"}/$id"
-                    val response = if (type == TvType.Movie) {
-                        newMovieSearchResponse(title, detailUrl, TvType.Movie) {
-                            posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                        }
+                    val poster = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+                    add(if (type == TvType.Movie) {
+                        newMovieSearchResponse(title, detailUrl, TvType.Movie) { posterUrl = poster }
                     } else {
-                        newTvSeriesSearchResponse(title, detailUrl, TvType.TvSeries) {
-                            posterUrl = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                        }
-                    }
-                    add(response)
+                        newTvSeriesSearchResponse(title, detailUrl, TvType.TvSeries) { posterUrl = poster }
+                    })
                 }
             }
 
-            addResults(movieJson, TvType.Movie)
-            addResults(tvJson, TvType.TvSeries)
+            val nativePayload = runCatching {
+                JSONObject(app.get("$mainUrl/api/search/suggest?q=$encodedQuery", headers = headers).text)
+            }.getOrNull()
+            nativePayload?.let(::addNativeResults)
+
+            // Keep full, paginated results after the site's instant suggestions.
+            val movieJson = JSONObject(app.get(movieUrl, headers = headers).text)
+            val tvJson = JSONObject(app.get(tvUrl, headers = headers).text)
+            addTmdbResults(movieJson, TvType.Movie)
+            addTmdbResults(tvJson, TvType.TvSeries)
         }
     }
 
@@ -358,8 +397,10 @@ class VidBoxProvider : MainAPI() {
                     .firstOrNull { value -> value.isNotBlank() && !value.startsWith("data:") }
             }
             val itemUrl = "$mainUrl/${if (isMovie) "movie" else "tv"}/$id"
-            results[key] = newMovieSearchResponse(title, itemUrl, if (isMovie) TvType.Movie else TvType.TvSeries) {
-                posterUrl = poster
+            results[key] = if (isMovie) {
+                newMovieSearchResponse(title, itemUrl, TvType.Movie) { posterUrl = poster }
+            } else {
+                newTvSeriesSearchResponse(title, itemUrl, TvType.TvSeries) { posterUrl = poster }
             }
         }
         return results.values.toList()
