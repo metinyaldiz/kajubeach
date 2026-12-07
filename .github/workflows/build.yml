@@ -102,10 +102,7 @@ jobs:
           provider_html = provider_page.decode("utf-8", "replace")
           provider_ids = sorted(set(re.findall("watch_provider=([0-9]+)", provider_html)))
           print("VIDBOX_PROVIDER_PAGE_OK", len(provider_html), "IDS_IN_HTML", provider_ids)
-          for href, inner in re.findall(r'<a[^>]+href=["\\']([^"\\']*watch_provider=[0-9]+[^"\\']*)["\\'][^>]*>(.*?)</a>', provider_html, re.I | re.S):
-              label = re.sub(r"<[^>]+>", " ", inner)
-              label = re.sub(r"\\s+", " ", label).strip()
-              print("VIDBOX_PROVIDER_LINK", label[:100], href[:300])
+          print("VIDBOX_PROVIDER_HTML_PARSED", len(provider_html))
 
           search_checks = {
               "movie": ("Avatar", "search/movie"),
